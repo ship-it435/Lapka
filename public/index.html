@@ -25,12 +25,12 @@
   #menu { position: fixed; inset: 0; z-index: 50; background: radial-gradient(circle at 50% 30%, #1a2540, #06090f);
     display: none; flex-direction: column; align-items: center; padding: 10px; overflow-y: auto; }
 
-  .top-tabs { width: 100%; max-width: 760px; display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; justify-content: center; }
+  .top-tabs { width: 100%; max-width: 800px; display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; justify-content: center; }
   .top-tab { padding: 8px 10px; border-radius: 10px; border: 2px solid #3a5a8a;
     background: rgba(30,40,70,0.7); color: #c0d8ff; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; }
   .top-tab.active { border-color: #ffd070; color: #ffd070; background: rgba(80,60,20,0.6); }
 
-  .top-bar { width: 100%; max-width: 760px; display: flex; justify-content: space-between;
+  .top-bar { width: 100%; max-width: 800px; display: flex; justify-content: space-between;
     align-items: center; margin-bottom: 6px; font-size: 13px; }
   .user-info { color: #c0d8ff; }
   .user-info .role { font-size: 10px; color: #ffd070; margin-left: 4px; }
@@ -42,7 +42,7 @@
   .currency .pill.coins { color: #ffe070; border-color: #8a7a2a; background: rgba(70, 60, 20, 0.5); }
   .currency .pill.cones { color: #a0ffa0; border-color: #3a8a4a; background: rgba(30, 70, 40, 0.5); }
 
-  .tab-content { width: 100%; max-width: 760px; display: none; flex-direction: column; align-items: center; }
+  .tab-content { width: 100%; max-width: 800px; display: none; flex-direction: column; align-items: center; }
   .tab-content.active { display: flex; }
 
   .sub-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center; }
@@ -63,7 +63,6 @@
   .case-mythic { border-color: #ff8a30; color: #ffc080; }
   .case-mega { border-color: #ff3050; color: #ff8090; }
   .case-godly { border-color: #ffffff; color: #ffffff; text-shadow: 0 0 10px #fff; }
-  .case-exclusive { border-color: #00ffcc; color: #a0fff0; }
 
   .panel { width: 100%; background: rgba(20, 30, 55, 0.75); border: 1px solid #2a3a5a;
     border-radius: 14px; padding: 10px; margin-bottom: 10px; }
@@ -82,7 +81,7 @@
 
   .rarity-title { font-size: 13px; margin: 8px 0 4px; text-align: center; text-transform: uppercase; letter-spacing: 1px; }
 
-  .friend-row, .chat-row, .leader-row, .market-row, .admin-row, .devlog-row {
+  .friend-row, .chat-row, .leader-row, .market-row, .admin-row, .devlog-row, .player-row {
     display: flex; justify-content: space-between; align-items: center;
     background: rgba(30, 40, 70, 0.5); border-radius: 8px; padding: 6px 10px;
     margin-bottom: 4px; font-size: 13px;
@@ -119,33 +118,23 @@
   .bp-progress { width: 100%; height: 14px; background: #222; border-radius: 7px; overflow: hidden; margin: 6px 0 10px; }
   .bp-progress-fill { height: 100%; background: linear-gradient(90deg, #4a90d0, #8a50c8); }
 
-  /* Способности в бою */
-  #abilityBar {
-    position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
-    display: none; gap: 12px; z-index: 80;
-  }
+  #abilityBar { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+    display: none; gap: 12px; z-index: 80; }
   #abilityBar.show { display: flex; }
-  .ability-btn {
-    width: 62px; height: 62px; border-radius: 50%;
+  .ability-btn { width: 62px; height: 62px; border-radius: 50%;
     background: rgba(30,40,70,0.85); border: 3px solid #ffd070;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-size: 22px; cursor: pointer; position: relative; color: #fff;
-  }
+    font-size: 22px; cursor: pointer; position: relative; color: #fff; }
   .ability-btn.disabled { opacity: 0.35; border-color: #555; }
   .ability-btn .cd { position: absolute; font-size: 11px; bottom: 2px; color: #ffd070; }
   .ability-btn small { font-size: 9px; color: #aaa; }
 
-  /* Кнопка выхода в меню в бою */
-  #exitBattleBtn {
-    position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+  #exitBattleBtn { position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
     z-index: 90; padding: 8px 22px; border-radius: 12px;
     background: rgba(180, 60, 60, 0.9); border: 2px solid #ff9090;
-    color: #fff; font-weight: bold; font-size: 14px; cursor: pointer;
-    display: none;
-  }
+    color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; display: none; }
   #exitBattleBtn.show { display: block; }
 
-  /* Админ */
   #adminBtn { position: fixed; top: 8px; right: 8px; z-index: 70; padding: 6px 12px;
     background: rgba(120, 40, 40, 0.85); border: 1px solid #ff5050; border-radius: 8px;
     color: #ffb0b0; font-size: 12px; cursor: pointer; display: none; }
@@ -156,8 +145,7 @@
   #adminPanel.show { display: flex; }
   #adminPanel h2 { color: #ff8080; }
   #adminPanel input, #adminPanel button, #adminPanel select, #adminPanel textarea {
-    width: 100%; max-width: 340px; padding: 9px; border-radius: 10px; font-size: 13px;
-  }
+    width: 100%; max-width: 340px; padding: 9px; border-radius: 10px; font-size: 13px; }
   #adminPanel input, #adminPanel select, #adminPanel textarea { border: 2px solid #5a3a3a; background: #0f1520; color: #fff; }
   #adminPanel button { border: none; font-weight: bold; cursor: pointer; color: #fff; }
   .adm-btn-red { background: linear-gradient(135deg, #b04040, #702020); }
@@ -166,7 +154,9 @@
   .adm-btn-green { background: linear-gradient(135deg, #40a040, #206020); }
   #adminClose { margin-top: 6px; background: #333; color: #ccc; }
 
-  /* Рулетка */
+  .admin-tab-content { display: none; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 800px; }
+  .admin-tab-content.active { display: flex; }
+
   #rouletteOverlay { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.88);
     display: none; flex-direction: column; justify-content: center; align-items: center; gap: 16px; }
   #rouletteOverlay.show { display: flex; }
@@ -190,11 +180,18 @@
   #hint { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%);
     color: #888; font-size: 11px; pointer-events: none; text-align: center; width: 100%; display: none; }
   #hint.show { display: block; }
+
+  #notifBtn { position: fixed; top: 8px; right: 110px; z-index: 70; padding: 6px 12px;
+    background: rgba(40,60,100,0.9); border: 1px solid #4a90d0; border-radius: 8px;
+    color: #c0d8ff; font-size: 12px; cursor: pointer; display: none; }
+  #notifBtn.show { display: block; }
+  #notifPanel { position: fixed; inset: 0; z-index: 260; background: rgba(0,0,0,0.9);
+    display: none; flex-direction: column; align-items: center; padding: 20px; gap: 8px; overflow-y: auto; }
+  #notifPanel.show { display: flex; }
 </style>
 </head>
 <body>
 
-<!-- Авторизация -->
 <div id="auth">
   <h1>🐾 Лапки vs Друзья</h1>
   <input id="authNick" placeholder="Никнейм" maxlength="20">
@@ -205,7 +202,6 @@
   <div class="auth-switch" id="authSwitch">Нет аккаунта? Зарегистрироваться</div>
 </div>
 
-<!-- Меню -->
 <div id="menu">
   <div class="top-bar">
     <div class="user-info">👤 <span id="userNick"></span><span class="role" id="userRole"></span></div>
@@ -224,14 +220,13 @@
     <div class="top-tab" data-tab="collection">📚 Коллекция</div>
     <div class="top-tab" data-tab="upgrades">⬆️ Прокачка</div>
     <div class="top-tab" data-tab="bp">🎫 БП</div>
-    <div class="top-tab" data-tab="market">💰 Рынок</div>
+    <div class="top-tab" data-tab="market">💰 Аукцион</div>
     <div class="top-tab" data-tab="friends">👥 Друзья</div>
     <div class="top-tab" data-tab="devlog">📜 Девблог</div>
     <div class="top-tab" data-tab="profile">👤 Профиль</div>
     <div class="top-tab" data-tab="play">🎮 Играть</div>
   </div>
 
-  <!-- МАГАЗИН -->
   <div class="tab-content active" id="tab-shop">
     <div class="sub-tabs">
       <div class="sub-tab active" data-sub="boxes">📦 Боксы</div>
@@ -264,7 +259,6 @@
     </div>
   </div>
 
-  <!-- ИНВЕНТАРЬ -->
   <div class="tab-content" id="tab-inventory">
     <div class="sub-tabs">
       <div class="sub-tab active" data-sub="heroes">🦸 Герои</div>
@@ -282,7 +276,6 @@
     </div>
   </div>
 
-  <!-- КОЛЛЕКЦИЯ -->
   <div class="tab-content" id="tab-collection">
     <div class="panel">
       <div class="panel-title">📚 Коллекция</div>
@@ -290,7 +283,6 @@
     </div>
   </div>
 
-  <!-- ПРОКАЧКА (герои + способности за монеты) -->
   <div class="tab-content" id="tab-upgrades">
     <div class="panel">
       <div class="panel-title">⬆️ Прокачка выбранного героя</div>
@@ -299,10 +291,9 @@
     </div>
   </div>
 
-  <!-- БП -->
   <div class="tab-content" id="tab-bp">
     <div class="panel">
-      <div class="panel-title">🎫 Боевой пропуск · Сезон 1</div>
+      <div class="panel-title">🎫 Боевой пропуск · Сезон <span id="bpSeasonNum">1</span></div>
       <div style="text-align:center; font-size:13px; margin-bottom:6px;">
         Уровень БП: <b id="bpLevel">1</b> / 30 · XP: <b id="bpXp">0</b>/100
         <br>🎄 Шишек: <b id="bpCones"></b> · Платный БП: <b id="bpPaidStatus"></b>
@@ -315,24 +306,23 @@
     </div>
   </div>
 
-  <!-- РЫНОК -->
   <div class="tab-content" id="tab-market">
     <div class="sub-tabs">
-      <div class="sub-tab active" data-sub="marketLots">🛒 Лоты</div>
-      <div class="sub-tab" data-sub="marketSell">📤 Продать</div>
+      <div class="sub-tab active" data-sub="marketLots">🏷 Лоты</div>
+      <div class="sub-tab" data-sub="marketSell">📤 Выставить</div>
     </div>
     <div class="sub-content active" id="sub-marketLots">
-      <div class="panel"><div class="panel-title">Лоты на рынке</div><div id="marketLots"></div></div>
+      <div class="panel"><div class="panel-title">Аукцион</div><div id="marketLots"></div></div>
     </div>
     <div class="sub-content" id="sub-marketSell">
       <div class="panel">
-        <div class="panel-title">Продать героя</div>
+        <div class="panel-title">Выставить героя</div>
+        <p style="font-size:12px; color:#aaa; text-align:center; margin-bottom:8px;">Старт — минимальная ставка. Заказ — цена мгновенного выкупа. Комиссия 5%.</p>
         <div id="marketSellBox"></div>
       </div>
     </div>
   </div>
 
-  <!-- ДРУЗЬЯ -->
   <div class="tab-content" id="tab-friends">
     <div class="sub-tabs">
       <div class="sub-tab active" data-sub="friends">👥 Друзья</div>
@@ -363,15 +353,17 @@
     </div>
   </div>
 
-  <!-- ДЕВБЛОГ -->
   <div class="tab-content" id="tab-devlog">
     <div class="panel">
       <div class="panel-title">📜 История обновлений</div>
       <div id="devlogBox"></div>
     </div>
+    <div class="panel">
+      <div class="panel-title">🎄 Сезоны</div>
+      <div id="seasonsBox"></div>
+    </div>
   </div>
 
-  <!-- ПРОФИЛЬ -->
   <div class="tab-content" id="tab-profile">
     <div class="panel">
       <div class="panel-title">👤 Профиль</div>
@@ -388,17 +380,15 @@
     </div>
   </div>
 
-  <!-- ИГРАТЬ -->
   <div class="tab-content" id="tab-play">
     <div class="play-modes">
       <button class="play-mode-btn single" id="playSingle">🎮 Одиночная арена</button>
-      <button class="play-mode-btn ny" id="playNY">🎄 Новогодний режим</button>
+      <button class="play-mode-btn ny" id="playNY">🎄 Новогодний режим (шишки!)</button>
     </div>
   </div>
 
 </div>
 
-<!-- Рулетка -->
 <div id="rouletteOverlay">
   <div id="rouletteWindow">
     <div id="roulettePointer"></div>
@@ -408,62 +398,118 @@
   <button id="rouletteOkBtn">ОК</button>
 </div>
 
-<!-- Админ -->
-<button id="adminBtn">👑 Админ-панель</button>
+<button id="adminBtn">👑 Панель Власти</button>
+<button id="notifBtn">🔔</button>
+
+<div id="notifPanel">
+  <h2 style="color:#80c0ff;">🔔 Уведомления</h2>
+  <div id="notifList" style="width:100%; max-width:500px;"></div>
+  <button id="notifClose" style="width:100%; max-width:300px; padding:10px; border:none; border-radius:10px; background:#333; color:#ccc; cursor:pointer;">Закрыть</button>
+</div>
+
 <div id="adminPanel">
-  <h2>👑 Админ-панель</h2>
-  <input id="adminTargetNick" placeholder="Никнейм">
-  <button class="adm-btn-blue" id="grantAdminBtn">Выдать админку</button>
-  <button class="adm-btn-blue" id="revokeAdminBtn">Снять админку</button>
-  <button class="adm-btn-gold" id="givePawsBtn">+1000 🐾 (себе)</button>
-  <button class="adm-btn-gold" id="giveCoinsBtn">+1000 🪙 (себе)</button>
-  <button class="adm-btn-gold" id="giveConesBtn">+100 🎄 (себе)</button>
-  <button class="adm-btn-green" id="unlockAllHeroesBtn">Разблокировать всех героев</button>
-  <button class="adm-btn-green" id="unlockAllCasesBtn">Выдать все кейсы ×5</button>
-  <button class="adm-btn-blue" id="showAllPlayersBtn">Показать всех игроков</button>
-  <div id="allPlayersBox" style="max-width:340px; max-height:120px; overflow-y:auto; font-size:12px;"></div>
+  <div style="width:100%; max-width:800px; display:flex; justify-content:space-between; align-items:center;">
+    <h2>👑 Панель Власти</h2>
+    <button id="adminClose" style="width:auto; padding:6px 14px; background:#333; color:#ccc; border:none; border-radius:8px; cursor:pointer;">✕</button>
+  </div>
 
-  <hr style="width:100%; max-width:340px; border-color:#3a4a6a;">
+  <div class="sub-tabs" id="adminTabs">
+    <div class="sub-tab active" data-atab="players">👥 Игроки</div>
+    <div class="sub-tab" data-atab="give">🎁 Выдача</div>
+    <div class="sub-tab" data-atab="world">⚙️ Мир</div>
+    <div class="sub-tab" data-atab="log">🛡 Лог</div>
+    <div class="sub-tab" data-atab="devlog">📜 Девблог</div>
+    <div class="sub-tab" data-atab="images">🖼 Фото</div>
+    <div class="sub-tab" data-atab="self">🔄 Себе</div>
+  </div>
 
-  <h3 style="color:#80c0ff;">🎫 БП — админ</h3>
-  <button class="adm-btn-green" id="adminUnlockFreeBP">Разблокировать все уровни бесплатного БП</button>
-  <button class="adm-btn-green" id="adminUnlockPaidBP">Разблокировать все уровни платного БП</button>
+  <div class="admin-tab-content active" id="atab-players">
+    <input id="adminSearch" placeholder="Поиск по нику..." style="max-width:400px;">
+    <button class="adm-btn-blue" id="refreshPlayersBtn" style="max-width:400px;">🔄 Обновить список</button>
+    <div id="allPlayersBox" style="width:100%; max-width:800px; max-height:360px; overflow-y:auto; margin-top:8px;"></div>
+  </div>
 
-  <hr style="width:100%; max-width:340px; border-color:#3a4a6a;">
+  <div class="admin-tab-content" id="atab-give">
+    <input id="giveTarget" placeholder="Ник игрока" style="max-width:400px;">
+    <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:420px;">
+      <input id="givePawsAmt" type="number" placeholder="🐾" value="1000" style="width:120px;">
+      <input id="giveCoinsAmt" type="number" placeholder="🪙" value="1000" style="width:120px;">
+      <input id="giveConesAmt" type="number" placeholder="🎄" value="100" style="width:120px;">
+    </div>
+    <button class="adm-btn-gold" id="adminGiveAllBtn" style="max-width:400px;">Выдать всё</button>
+    <input id="giveBpLevel" type="number" placeholder="Уровень БП (1-30)" min="1" max="30" style="max-width:400px;">
+    <button class="adm-btn-blue" id="setBpLevelBtn" style="max-width:400px;">Установить уровень БП</button>
+    <select id="giveHeroRarity" style="max-width:400px;">
+      <option value="common">Common</option><option value="rare">Rare</option>
+      <option value="epic">Epic</option><option value="mythic">Mythic</option>
+      <option value="legendary">Legendary</option><option value="mega">Mega</option>
+      <option value="godly">Godly</option><option value="exclusive">Exclusive</option>
+    </select>
+    <select id="giveHeroIndex" style="max-width:400px;"><option value="0">#1</option><option value="1">#2</option></select>
+    <button class="adm-btn-green" id="giveHeroBtn" style="max-width:400px;">Выдать героя</button>
+  </div>
 
-  <h3 style="color:#80c0ff;">📜 Добавить девблог</h3>
-  <input id="devlogVersion" placeholder="Версия (например 2.1)">
-  <input id="devlogTitle" placeholder="Название обновления">
-  <textarea id="devlogChanges" placeholder="Что нового (через запятую)" rows="2"></textarea>
-  <button class="adm-btn-blue" id="addDevlogBtn">Опубликовать</button>
+  <div class="admin-tab-content" id="atab-world">
+    <p style="font-size:13px; color:#aaa;">Глобальные множители (1 = обычный дроп)</p>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:500px;">
+      <div style="flex:1; min-width:120px; text-align:center;">
+        <label style="font-size:11px; color:#ffd070;">🐾 Лапки</label>
+        <input id="worldPawsMult" type="number" step="0.1" value="1" style="width:100%;">
+      </div>
+      <div style="flex:1; min-width:120px; text-align:center;">
+        <label style="font-size:11px; color:#ffe070;">🪙 Монеты</label>
+        <input id="worldCoinsMult" type="number" step="0.1" value="1" style="width:100%;">
+      </div>
+      <div style="flex:1; min-width:120px; text-align:center;">
+        <label style="font-size:11px; color:#80c0ff;">🎫 XP БП</label>
+        <input id="worldXpMult" type="number" step="0.1" value="1" style="width:100%;">
+      </div>
+    </div>
+    <label style="font-size:13px; margin-top:8px;">
+      <input id="worldEventActive" type="checkbox" style="width:auto; margin-right:6px;"> Ивент активен
+    </label>
+    <input id="worldAnnouncement" placeholder="Глобальное объявление" maxlength="300" style="max-width:400px;">
+    <button class="adm-btn-blue" id="saveWorldBtn" style="max-width:400px;">💾 Сохранить мир</button>
+    <button class="adm-btn-red" id="clearMarketBtn" style="max-width:400px;">🗑 Очистить рынок</button>
+  </div>
 
-  <hr style="width:100%; max-width:340px; border-color:#3a4a6a;">
+  <div class="admin-tab-content" id="atab-log">
+    <button class="adm-btn-blue" id="loadLogBtn" style="max-width:400px;">🔄 Обновить лог</button>
+    <div id="adminLogBox" style="width:100%; max-width:800px; max-height:400px; overflow-y:auto; font-size:12px;"></div>
+  </div>
 
-  <h3 style="color:#80c0ff;">🖼️ Загрузить фото</h3>
-  <select id="imgType">
-    <option value="hero">Герой</option>
-    <option value="enemy">Враг</option>
-  </select>
-  <select id="imgRarity">
-    <option value="common">Common</option>
-    <option value="rare">Rare</option>
-    <option value="epic">Epic</option>
-    <option value="mythic">Mythic</option>
-    <option value="legendary">Legendary</option>
-    <option value="mega">Mega</option>
-    <option value="godly">Godly</option>
-    <option value="exclusive">Exclusive</option>
-  </select>
-  <select id="imgIndex">
-    <option value="0">#1</option>
-    <option value="1">#2</option>
-  </select>
-  <input type="file" id="imgFile" accept="image/*">
-  <div id="imgPreview" style="width:80px; height:80px; border-radius:50%; background:#1a2540; margin:4px auto; overflow:hidden;"></div>
-  <button class="adm-btn-blue" id="uploadImgBtn">Сохранить фото</button>
-  <button class="adm-btn-red" id="deleteImgBtn">Удалить фото</button>
+  <div class="admin-tab-content" id="atab-devlog">
+    <input id="devlogVersion" placeholder="Версия (например 3.1)" style="max-width:400px;">
+    <input id="devlogTitle" placeholder="Название обновления" style="max-width:400px;">
+    <textarea id="devlogChanges" placeholder="Что нового" rows="3" style="max-width:400px;"></textarea>
+    <button class="adm-btn-blue" id="addDevlogBtn" style="max-width:400px;">📜 Опубликовать</button>
+  </div>
 
-  <button id="adminClose">Закрыть</button>
+  <div class="admin-tab-content" id="atab-images">
+    <select id="imgType" style="max-width:400px;"><option value="hero">Герой</option><option value="enemy">Враг</option></select>
+    <select id="imgRarity" style="max-width:400px;">
+      <option value="common">Common</option><option value="rare">Rare</option>
+      <option value="epic">Epic</option><option value="mythic">Mythic</option>
+      <option value="legendary">Legendary</option><option value="mega">Mega</option>
+      <option value="godly">Godly</option><option value="exclusive">Exclusive</option>
+    </select>
+    <select id="imgIndex" style="max-width:400px;"><option value="0">#1</option><option value="1">#2</option></select>
+    <input type="file" id="imgFile" accept="image/*" style="max-width:400px;">
+    <div id="imgPreview" style="width:80px; height:80px; border-radius:50%; background:#1a2540; margin:4px auto; overflow:hidden;"></div>
+    <button class="adm-btn-blue" id="uploadImgBtn" style="max-width:400px;">💾 Сохранить фото</button>
+    <button class="adm-btn-red" id="deleteImgBtn" style="max-width:400px;">🗑 Удалить фото</button>
+  </div>
+
+  <div class="admin-tab-content" id="atab-self">
+    <button class="adm-btn-gold" id="selfPawsBtn" style="max-width:400px;">+1000 🐾 (себе)</button>
+    <button class="adm-btn-gold" id="selfCoinsBtn" style="max-width:400px;">+1000 🪙 (себе)</button>
+    <button class="adm-btn-gold" id="selfConesBtn" style="max-width:400px;">+100 🎄 (себе)</button>
+    <button class="adm-btn-green" id="unlockAllHeroesBtn" style="max-width:400px;">Разблокировать всех героев</button>
+    <button class="adm-btn-green" id="unlockAllCasesBtn" style="max-width:400px;">Выдать все кейсы ×5</button>
+    <button class="adm-btn-green" id="adminUnlockFreeBP" style="max-width:400px;">Разблокировать все уровни БП (бесплатный)</button>
+    <button class="adm-btn-green" id="adminUnlockPaidBP" style="max-width:400px;">Разблокировать все уровни БП (платный)</button>
+    <button class="adm-btn-red" id="adminResetProgress" style="max-width:400px;">⚠️ Сбросить весь мой прогресс</button>
+  </div>
 </div>
 
 <button id="exitBattleBtn">← Выйти в меню</button>
@@ -475,9 +521,7 @@
 </div>
 
 <script>
-// ============================================================
-//  КОНФИГ
-// ============================================================
+// ⚠️ BASE64 СТРОКИ
 const HERO_IMGS = {
   common: ['', ''], rare: ['', ''], epic: ['', ''], mythic: ['', ''],
   legendary: [''], mega: [''], godly: [''], exclusive: ['']
@@ -516,7 +560,6 @@ const ENEMY_CONFIG = {
   godly:     { waves: 5,  hp: 220, speed: 150, dmg: 28, reward: 220 }
 };
 
-// Стоимость способностей (в монетах) умножается на upgradeCost редкости / 10
 const ABILITY_BASE_COSTS = { dmg: 5, speed: 5, shield: 12, ult: 20 };
 const ABILITY_NAMES = { dmg: '⚔️ Сила', speed: '💨 Скорость', shield: '🛡️ Щит', ult: '💥 Супер удар' };
 
@@ -531,9 +574,6 @@ const CASES = {
 
 const BP_MAX_LEVEL = 30;
 
-// ============================================================
-//  СОСТОЯНИЕ
-// ============================================================
 let currentNick = null, currentUser = null;
 let paws = 0, coins = 50, cones = 0;
 let savedCases = { common: 0, epic: 0, legendary: 0, mythic: 0, mega: 0, godly: 0 };
@@ -543,6 +583,8 @@ let boosts = { dmg: 0, speed: 0 };
 let bp = { level: 1, xp: 0, freeClaimed: 0, paidClaimed: 0, paid: false, freeAllUnlocked: false, paidAllUnlocked: false };
 let bonusDamageMultiplier = 1;
 let customImages = {};
+let worldData = { multiplierPaws: 1, multiplierCoins: 1, multiplierXp: 1, eventActive: false, announcement: '', currentSeason: 1 };
+let marketLotsCache = [];
 
 async function api(path, body) {
   const res = await fetch(path, {
@@ -582,14 +624,10 @@ async function saveUser() {
 
 const $ = id => document.getElementById(id);
 
-// ============================================================
-//  КАСТОМНЫЕ ФОТКИ (загружаются с сервера)
-// ============================================================
 async function loadImages() {
   try {
     const d = await api('/api/images');
     customImages = d.images || {};
-    // применяем к HERO_IMGS и ENEMY_IMGS
     for (const [key, val] of Object.entries(customImages)) {
       const [type, rarity, idxStr] = key.split(':');
       if (type === 'hero') {
@@ -601,10 +639,10 @@ async function loadImages() {
     }
   } catch (e) {}
 }
+async function loadWorld() {
+  try { const d = await api('/api/world'); worldData = d.world || worldData; } catch (e) {}
+}
 
-// ============================================================
-//  АВТОРИЗАЦИЯ
-// ============================================================
 let authMode = 'login';
 $('authSwitch').addEventListener('click', () => {
   authMode = authMode === 'login' ? 'register' : 'login';
@@ -617,12 +655,16 @@ $('authSwitch').addEventListener('click', () => {
 function showAuth() {
   $('auth').style.display = 'flex'; $('menu').style.display = 'none';
   $('adminBtn').classList.remove('show');
+  $('notifBtn').classList.remove('show');
 }
 async function showMenu() {
-  await loadImages();
+  await loadImages(); await loadWorld();
   $('auth').style.display = 'none'; $('menu').style.display = 'flex';
   $('adminBtn').classList.toggle('show', currentUser && currentUser.isAdmin);
+  $('notifBtn').classList.toggle('show', !!currentNick);
   renderMenu();
+  loadNotifications();
+  setInterval(loadNotifications, 5000);
 }
 async function register() {
   const nick = $('authNick').value.trim(), pass = $('authPass').value;
@@ -640,9 +682,6 @@ $('logoutBtn').addEventListener('click', async () => {
   await saveUser(); currentNick = null; currentUser = null; showAuth();
 });
 
-// ============================================================
-//  ПРЕВЬЮ
-// ============================================================
 function makeHeroPreview(rarity, index) {
   const src = HERO_IMGS[rarity]?.[index];
   if (src && src.startsWith('data:')) return src;
@@ -653,21 +692,8 @@ function makeHeroPreview(rarity, index) {
   </svg>`;
   return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 }
-function makeEnemyPreview(rarity) {
-  const src = ENEMY_IMGS[rarity];
-  if (src && src.startsWith('data:')) return src;
-  const c = RARITY[rarity].color, letter = RARITY[rarity].name[0];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-    <circle cx="50" cy="50" r="48" fill="${c}" stroke="#500" stroke-width="4"/>
-    <text x="50" y="62" font-size="42" font-weight="bold" text-anchor="middle" fill="#fff">${letter}</text>
-  </svg>`;
-  return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
-}
 function heroKey(h) { return `${h.rarity}-${h.index}`; }
 
-// ============================================================
-//  РЕНДЕР МЕНЮ
-// ============================================================
 function renderMenu() {
   if (!currentUser) return;
   $('userNick').textContent = currentNick;
@@ -680,8 +706,8 @@ function renderMenu() {
   $('profCoins').textContent = coins;
   $('profCones').textContent = cones;
   $('boostsInfo').innerHTML = `+${boosts.dmg || 0}% урон · +${boosts.speed || 0}% скорость`;
+  $('bpSeasonNum').textContent = worldData.currentSeason || 1;
 
-  // Герои
   const invHeroes = $('invHeroes'); invHeroes.innerHTML = '';
   if (ownedHeroes.length === 0) invHeroes.innerHTML = `<div class="inv-empty">Нет героев</div>`;
   else ownedHeroes.forEach(h => {
@@ -694,7 +720,6 @@ function renderMenu() {
     invHeroes.appendChild(item);
   });
 
-  // Кейсы
   const invCases = $('invCases'); invCases.innerHTML = '';
   let hasCases = false;
   for (const c of ['common','epic','legendary','mythic','mega','godly']) {
@@ -727,6 +752,7 @@ function renderMenu() {
   loadLeaderboard();
   loadAdmins();
   loadDevlog();
+  loadSeasons();
 }
 
 function renderCollection() {
@@ -753,21 +779,15 @@ function renderCollection() {
   }
 }
 
-// Прокачка героя
 function renderUpgrades() {
   const info = $('upgradeHeroInfo');
-  const btns = $('upgradeButtons');
-  btns.innerHTML = '';
-  if (!selectedHero) {
-    info.innerHTML = 'Выбери героя в инвентаре';
-    return;
-  }
+  const btns = $('upgradeButtons'); btns.innerHTML = '';
+  if (!selectedHero) { info.innerHTML = 'Выбери героя в инвентаре'; return; }
   const r = selectedHero.rarity, i = selectedHero.index;
   const key = `${r}-${i}`;
   const up = heroUpgrades[key] || { dmg: 0, speed: 0, shield: 0, ult: 0 };
   const mult = Math.max(1, Math.round(RARITY[r].upgradeCost / 10));
   info.innerHTML = `${RARITY[r].name} #${i+1}<br>Монет: 🪙 ${coins}`;
-
   for (const ab of ['dmg','speed','shield','ult']) {
     const cost = ABILITY_BASE_COSTS[ab] * mult * (up[ab] + 1);
     const btn = document.createElement('button');
@@ -779,14 +799,12 @@ function renderUpgrades() {
       if (coins < cost) return;
       coins -= cost;
       heroUpgrades[key] = { ...up, [ab]: up[ab] + 1 };
-      saveUser(); renderMenu();
-      showToast(`${ABILITY_NAMES[ab]} улучшено!`);
+      saveUser(); renderMenu(); showToast(`${ABILITY_NAMES[ab]} улучшено!`);
     });
     btns.appendChild(btn);
   }
 }
 
-// БП
 function renderBP() {
   $('bpLevel').textContent = bp.level;
   $('bpXp').textContent = bp.xp;
@@ -795,7 +813,6 @@ function renderBP() {
   $('bpProgressFill').style.width = Math.min(100, (bp.xp / 100) * 100) + '%';
   $('buyBPBtn').disabled = bp.paid || cones < 100;
   $('buyBPBtn').textContent = bp.paid ? 'Платный БП куплен' : 'Купить платный БП за 100 🎄';
-
   const list = $('bpList'); list.innerHTML = '';
   for (let i = 1; i <= BP_MAX_LEVEL; i++) {
     const locked = i > bp.level;
@@ -821,8 +838,7 @@ function renderBP() {
         try {
           const d = await api('/api/bp/claim', { nick: currentNick, tier, branch });
           applyUser(d.user);
-          if (branch === 'free') { paws += 20; }
-          else { paws += 50; cones += 5; }
+          if (branch === 'free') paws += 20; else { paws += 50; cones += 5; }
           saveUser(); renderMenu();
         } catch (e) { showToast(e.message); }
       });
@@ -830,17 +846,11 @@ function renderBP() {
     list.appendChild(row);
   }
 }
-
 $('buyBPBtn').addEventListener('click', async () => {
-  try {
-    const d = await api('/api/bp/buy', { nick: currentNick });
-    applyUser(d.user); renderMenu(); showToast('🎫 Платный БП куплен!');
-  } catch (e) { showToast(e.message); }
+  try { const d = await api('/api/bp/buy', { nick: currentNick }); applyUser(d.user); renderMenu(); showToast('🎫 Платный БП куплен!'); }
+  catch (e) { showToast(e.message); }
 });
 
-// ============================================================
-//  ВКЛАДКИ
-// ============================================================
 document.querySelectorAll('.top-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.top-tab').forEach(t => t.classList.remove('active'));
@@ -850,13 +860,15 @@ document.querySelectorAll('.top-tab').forEach(tab => {
     if (tab.dataset.tab === 'friends') loadFriends();
     if (tab.dataset.tab === 'market') loadMarket();
     if (tab.dataset.tab === 'profile') { loadLeaderboard(); loadAdmins(); }
-    if (tab.dataset.tab === 'devlog') loadDevlog();
+    if (tab.dataset.tab === 'devlog') { loadDevlog(); loadSeasons(); }
     if (tab.dataset.tab === 'upgrades') renderUpgrades();
   });
 });
 document.querySelectorAll('.sub-tab').forEach(sub => {
   sub.addEventListener('click', () => {
+    if (sub.dataset.atab) return;
     const parent = sub.closest('.tab-content');
+    if (!parent) return;
     parent.querySelectorAll('.sub-tab').forEach(s => s.classList.remove('active'));
     sub.classList.add('active');
     parent.querySelectorAll('.sub-content').forEach(c => c.classList.remove('active'));
@@ -865,16 +877,12 @@ document.querySelectorAll('.sub-tab').forEach(sub => {
   });
 });
 
-// ============================================================
-//  КЕЙСЫ
-// ============================================================
 function buyCase(caseKey) {
   const cfg = CASES[caseKey];
   if (paws < cfg.price) return;
   paws -= cfg.price;
   savedCases[caseKey] = (savedCases[caseKey] || 0) + 1;
-  saveUser(); renderMenu();
-  showToast(`Куплен ${RARITY[caseKey]?.name || caseKey} кейс!`);
+  saveUser(); renderMenu(); showToast(`Куплен ${RARITY[caseKey]?.name || caseKey} кейс!`);
 }
 function openCase(caseKey) {
   if ((savedCases[caseKey] || 0) <= 0) return;
@@ -912,8 +920,7 @@ function runRoulette(prize) {
   function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
   function animate(now) {
     const t = Math.min(1, (now - startTime) / duration);
-    const eased = easeOutCubic(t);
-    strip.style.transform = `translateX(${targetOffset * eased}px)`;
+    strip.style.transform = `translateX(${targetOffset * easeOutCubic(t)}px)`;
     if (t < 1) requestAnimationFrame(animate);
     else {
       const cnt = HERO_IMGS[prize.rarity].length;
@@ -930,10 +937,9 @@ function runRoulette(prize) {
     if (!everOwned.some(h => heroKey(h) === key)) everOwned.push({ rarity: prize.rarity, index: prize.index });
     selectedHero = { rarity: prize.rarity, index: prize.index };
     await saveUser(); renderMenu();
-    showToast(`Получен: ${RARITY[prize.rarity].name}. Можно играть!`);
+    showToast(`Получен: ${RARITY[prize.rarity].name}.`);
   };
 }
-
 $('caseCommon').addEventListener('click', () => buyCase('common'));
 $('caseEpic').addEventListener('click', () => buyCase('epic'));
 $('caseLegendary').addEventListener('click', () => buyCase('legendary'));
@@ -947,49 +953,128 @@ $('buyTree').addEventListener('click', () => { if (paws < 50) return; paws -= 50
 $('buyRocket').addEventListener('click', () => { if (paws < 100) return; paws -= 100; bonusDamageMultiplier *= 2.0; saveUser(); renderMenu(); showToast('🚀 Ракета: +100% урон на 1 бой!'); });
 
 // ============================================================
-//  РЫНОК
+//  АУКЦИОН (как в Standoff 2)
 // ============================================================
 async function loadMarket() {
   try {
     const d = await api('/api/market');
+    marketLotsCache = d.lots || [];
     const box = $('marketLots'); box.innerHTML = '';
-    if (!d.lots.length) box.innerHTML = `<p style="font-size:12px;color:#888;text-align:center;">Рынок пуст</p>`;
-    d.lots.forEach(lot => {
+    if (!marketLotsCache.length) box.innerHTML = `<p style="font-size:12px;color:#888;text-align:center;">Аукцион пуст</p>`;
+    marketLotsCache.forEach(lot => {
       const row = document.createElement('div'); row.className = 'market-row';
+      row.style.flexDirection = 'column'; row.style.alignItems = 'stretch'; row.style.gap = '4px';
       const cnt = HERO_IMGS[lot.hero.rarity].length;
-      row.innerHTML = `<span>${RARITY[lot.hero.rarity].name}${cnt>1?' #'+(lot.hero.index+1):''} · ${lot.seller}</span>
-        <span>${lot.price} 🐾 <button class="bp-btn free" data-id="${lot.id}">Купить</button></span>`;
-      row.querySelector('button').addEventListener('click', async () => {
+      const bidInfo = lot.bid > 0 ? `Текущая ставка: <b>${lot.bid} 🐾</b> (${lot.bidder})` : 'Ставок нет';
+      row.innerHTML = `
+        <div style="display:flex; justify-content:space-between;">
+          <span style="color:${RARITY[lot.hero.rarity].color}; font-weight:bold;">
+            ${RARITY[lot.hero.rarity].name}${cnt>1?' #'+(lot.hero.index+1):''}
+          </span>
+          <span style="font-size:11px; color:#aaa;">Продавец: ${lot.seller}</span>
+        </div>
+        <div style="font-size:12px; color:#ffd070;">
+          Старт: ${lot.startPrice} 🐾 · Заказ: ${lot.maxPrice} 🐾
+        </div>
+        <div style="font-size:12px; color:#ff9090;">${bidInfo}</div>
+        <div style="font-size:11px; color:#aaa;">Комиссия: ${lot.commission} 🐾</div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">
+          <input type="number" placeholder="Ставка" value="${lot.bid > 0 ? lot.bid + Math.ceil(lot.bid * 0.05) : lot.startPrice}"
+                 data-bid-input="${lot.id}" style="flex:1; min-width:80px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
+          <button class="bp-btn free" data-bid-btn="${lot.id}">Ставка</button>
+          <button class="bp-btn paid" data-buyout-btn="${lot.id}">Выкупить за ${lot.maxPrice}</button>
+        </div>
+      `;
+      row.querySelector(`[data-bid-btn="${lot.id}"]`).addEventListener('click', async () => {
+        const input = row.querySelector(`[data-bid-input="${lot.id}"]`);
+        const amount = parseInt(input.value, 10);
         try {
-          const d2 = await api('/api/market/buy', { nick: currentNick, lotId: lot.id });
-          applyUser(d2.user); renderMenu(); loadMarket(); showToast('Куплено!');
+          const d2 = await api('/api/market/bid', { nick: currentNick, lotId: lot.id, amount });
+          if (d2.user) applyUser(d2.user);
+          renderMenu(); loadMarket();
+          showToast('Ставка принята!');
+        } catch (e) { showToast(e.message); }
+      });
+      row.querySelector(`[data-buyout-btn="${lot.id}"]`).addEventListener('click', async () => {
+        try {
+          const d2 = await api('/api/market/buyout', { nick: currentNick, lotId: lot.id });
+          if (d2.user) applyUser(d2.user);
+          renderMenu(); loadMarket();
+          showToast('Выкуплено!');
         } catch (e) { showToast(e.message); }
       });
       box.appendChild(row);
     });
+
     const sell = $('marketSellBox'); sell.innerHTML = '';
+    if (ownedHeroes.length === 0) sell.innerHTML = `<p style="font-size:12px;color:#888;text-align:center;">Нет героев для продажи</p>`;
     ownedHeroes.forEach(h => {
       const row = document.createElement('div'); row.className = 'market-row';
+      row.style.flexDirection = 'column'; row.style.alignItems = 'stretch'; row.style.gap = '4px';
       const cnt = HERO_IMGS[h.rarity].length;
-      row.innerHTML = `<span>${RARITY[h.rarity].name}${cnt>1?' #'+(h.index+1):''}</span>
-        <span><input type="number" min="1" max="10000" value="50" style="width:60px;padding:4px;"> 🐾
-        <button class="bp-btn paid" data-r="${h.rarity}" data-i="${h.index}">Продать</button></span>`;
-      row.querySelector('button').addEventListener('click', async () => {
-        const price = parseInt(row.querySelector('input').value);
+      const minPrice = h.rarity === 'exclusive' ? 5000 : 1;
+      row.innerHTML = `
+        <div style="color:${RARITY[h.rarity].color}; font-weight:bold;">
+          ${RARITY[h.rarity].name}${cnt>1?' #'+(h.index+1):''}
+          ${h.rarity === 'exclusive' ? '<span style="color:#ffd070;">(от 5000 🐾)</span>' : ''}
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <input type="number" placeholder="Старт" value="${minPrice}" min="${minPrice}" data-sell-start="${h.rarity}-${h.index}"
+                 style="flex:1; min-width:70px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
+          <input type="number" placeholder="Заказ" value="${minPrice * 2}" min="${minPrice * 2}" data-sell-max="${h.rarity}-${h.index}"
+                 style="flex:1; min-width:70px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
+          <button class="bp-btn paid" data-sell-btn="${h.rarity}-${h.index}">Выставить</button>
+        </div>
+      `;
+      row.querySelector(`[data-sell-btn="${h.rarity}-${h.index}"]`).addEventListener('click', async () => {
+        const startP = parseInt(row.querySelector(`[data-sell-start="${h.rarity}-${h.index}"]`).value, 10);
+        const maxP = parseInt(row.querySelector(`[data-sell-max="${h.rarity}-${h.index}"]`).value, 10);
         try {
-          await api('/api/market/sell', { nick: currentNick, hero: h, price });
-          const i = ownedHeroes.findIndex(x => x.rarity === h.rarity && x.index === h.index);
-          if (i !== -1) ownedHeroes.splice(i, 1);
-          await saveUser(); renderMenu(); loadMarket(); showToast('Лот выставлен!');
+          await api('/api/market/sell', { nick: currentNick, hero: h, startPrice: startP, maxPrice: maxP });
+          const idx = ownedHeroes.findIndex(x => x.rarity === h.rarity && x.index === h.index);
+          if (idx !== -1) ownedHeroes.splice(idx, 1);
+          await saveUser(); renderMenu(); loadMarket();
+          showToast('Лот выставлен!');
         } catch (e) { showToast(e.message); }
       });
       sell.appendChild(row);
     });
-  } catch (e) {}
+  } catch (e) { console.warn(e); }
 }
 
 // ============================================================
-//  ДРУЗЬЯ / ЧАТ / ЛИДЕРБОРД / ДЕВБЛОГ
+//  УВЕДОМЛЕНИЯ
+// ============================================================
+let unreadCount = 0;
+async function loadNotifications() {
+  if (!currentNick) return;
+  try {
+    const d = await api('/api/notifications/' + encodeURIComponent(currentNick));
+    const list = d.notifications || [];
+    unreadCount = list.filter(n => !n.read).length;
+    $('notifBtn').textContent = unreadCount > 0 ? `🔔 ${unreadCount}` : '🔔';
+    const box = $('notifList'); box.innerHTML = '';
+    if (list.length === 0) box.innerHTML = `<p style="text-align:center;color:#888;">Нет уведомлений</p>`;
+    list.forEach(n => {
+      const row = document.createElement('div');
+      row.className = 'notif-row' + (n.read ? '' : ' unread');
+      row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;';
+      const dt = new Date(n.time).toLocaleString('ru-RU');
+      row.innerHTML = `<div>${n.text}</div><div style="font-size:10px;color:#666;margin-top:2px;">${dt}</div>`;
+      box.appendChild(row);
+    });
+  } catch (e) {}
+}
+$('notifBtn').addEventListener('click', async () => {
+  $('notifPanel').classList.add('show');
+  await loadNotifications();
+  try { await api('/api/notifications/read', { nick: currentNick }); } catch (e) {}
+  $('notifBtn').textContent = '🔔';
+});
+$('notifClose').addEventListener('click', () => $('notifPanel').classList.remove('show'));
+
+// ============================================================
+//  ДРУЗЬЯ / ЧАТ / ЛИДЕРБОРД / ДЕВБЛОГ / СЕЗОНЫ
 // ============================================================
 async function loadFriends() {
   if (!currentNick) return;
@@ -1007,10 +1092,8 @@ async function loadFriends() {
 }
 $('addFriendBtn').addEventListener('click', async () => {
   const friendNick = $('friendNickInput').value.trim(); if (!friendNick) return;
-  try {
-    await api('/api/friends/add', { nick: currentNick, friendNick });
-    $('friendNickInput').value = ''; loadFriends(); showToast(`Друг ${friendNick} добавлен!`);
-  } catch (e) { showToast(e.message); }
+  try { await api('/api/friends/add', { nick: currentNick, friendNick }); $('friendNickInput').value = ''; loadFriends(); showToast(`Друг ${friendNick} добавлен!`); }
+  catch (e) { showToast(e.message); }
 });
 async function loadChat() {
   try {
@@ -1069,6 +1152,19 @@ async function loadDevlog() {
     });
   } catch (e) {}
 }
+async function loadSeasons() {
+  try {
+    const d = await api('/api/seasons');
+    const box = $('seasonsBox'); box.innerHTML = '';
+    (d.seasons || []).forEach(s => {
+      const row = document.createElement('div');
+      row.style.cssText = `background:rgba(30,40,70,0.6);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:13px;` +
+        (s.number === d.current ? 'border:2px solid #ffd070;' : '');
+      row.innerHTML = `<span style="color:#ffd070;">Сезон ${s.number}:</span> <b>${s.name}</b>` + (s.number === d.current ? ' <span style="color:#50ff80;">(текущий)</span>' : '');
+      box.appendChild(row);
+    });
+  } catch (e) {}
+}
 
 // ============================================================
 //  ИГРАТЬ
@@ -1091,7 +1187,6 @@ function startGame(mode) {
   $('adminBtn').classList.remove('show');
   game.start(selectedHero, enemyRarity, mode);
 }
-
 function exitBattle() {
   game.stop();
   $('menu').style.display = 'flex';
@@ -1107,27 +1202,171 @@ $('exitBattleBtn').addEventListener('click', exitBattle);
 // ============================================================
 //  АДМИН-ПАНЕЛЬ
 // ============================================================
-$('adminBtn').addEventListener('click', () => { $('adminPanel').classList.add('show'); $('adminBtn').classList.remove('show'); });
+$('adminBtn').addEventListener('click', () => { $('adminPanel').classList.add('show'); $('adminBtn').classList.remove('show'); loadAllPlayers(); });
 $('adminClose').addEventListener('click', () => { $('adminPanel').classList.remove('show'); $('adminBtn').classList.toggle('show', currentUser && currentUser.isAdmin); });
-$('grantAdminBtn').addEventListener('click', async () => {
-  const target = $('adminTargetNick').value.trim(); if (!target) return showToast('Введи ник');
-  try { await api('/api/admin/setAdmin', { adminNick: currentNick, targetNick: target, value: true }); showToast(`👑 ${target} теперь админ`); }
+
+document.querySelectorAll('#adminTabs .sub-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#adminTabs .sub-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.remove('active'));
+    $('atab-' + tab.dataset.atab).classList.add('active');
+  });
+});
+
+async function loadAllPlayers() {
+  try {
+    const d = await api('/api/admin/allPlayers/' + encodeURIComponent(currentNick));
+    const box = $('allPlayersBox'); box.innerHTML = '';
+    const search = ($('adminSearch').value || '').toLowerCase();
+    d.players.filter(p => !search || p.nick.toLowerCase().includes(search)).forEach(p => {
+      const row = document.createElement('div'); row.className = 'player-row';
+      row.style.flexDirection = 'column'; row.style.alignItems = 'stretch'; row.style.gap = '4px';
+      row.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span><b>${p.nick}</b>${p.isAdmin?' 👑':''}${p.isBanned?' 🚫БАН':''}</span>
+          <span style="font-size:11px; color:#aaa;">🐾${p.paws} 🪙${p.coins} 🎄${p.cones} · БП${p.bpLevel} · героев:${p.heroes}</span>
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="bp-btn free" data-act="admin" data-nick="${p.nick}" style="font-size:10px;">${p.isAdmin?'Снять админку':'Выдать админку'}</button>
+          <button class="bp-btn paid" data-act="ban" data-nick="${p.nick}" style="font-size:10px;">${p.isBanned?'Разбанить':'Забанить'}</button>
+          <button class="bp-btn free" data-act="give" data-nick="${p.nick}" style="font-size:10px;">+1000 🐾</button>
+          <button class="bp-btn paid" data-act="delete" data-nick="${p.nick}" style="font-size:10px; background:#b04040;">Удалить</button>
+        </div>
+      `;
+      row.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const act = btn.dataset.act; const nick = btn.dataset.nick;
+          try {
+            if (act === 'admin') {
+              const target = d.players.find(x => x.nick === nick);
+              await api('/api/admin/setAdmin', { adminNick: currentNick, targetNick: nick, value: !target.isAdmin });
+            } else if (act === 'ban') {
+              const target = d.players.find(x => x.nick === nick);
+              await api('/api/admin/ban', { adminNick: currentNick, targetNick: nick, value: !target.isBanned });
+            } else if (act === 'give') {
+              await api('/api/admin/give', { adminNick: currentNick, targetNick: nick, paws: 1000 });
+            } else if (act === 'delete') {
+              if (!confirm(`Удалить ${nick}?`)) return;
+              await api('/api/admin/deletePlayer', { adminNick: currentNick, targetNick: nick });
+            }
+            loadAllPlayers(); showToast('Готово');
+          } catch (e) { showToast(e.message); }
+        });
+      });
+      box.appendChild(row);
+    });
+  } catch (e) { showToast(e.message); }
+}
+$('refreshPlayersBtn').addEventListener('click', loadAllPlayers);
+$('adminSearch').addEventListener('input', loadAllPlayers);
+
+$('adminGiveAllBtn').addEventListener('click', async () => {
+  const targetNick = $('giveTarget').value.trim(); if (!targetNick) return showToast('Введи ник');
+  try {
+    await api('/api/admin/give', {
+      adminNick: currentNick, targetNick,
+      paws: parseInt($('givePawsAmt').value) || 0,
+      coins: parseInt($('giveCoinsAmt').value) || 0,
+      cones: parseInt($('giveConesAmt').value) || 0
+    });
+    showToast('Выдано!');
+  } catch (e) { showToast(e.message); }
+});
+$('setBpLevelBtn').addEventListener('click', async () => {
+  const targetNick = $('giveTarget').value.trim(); if (!targetNick) return showToast('Введи ник');
+  const lvl = parseInt($('giveBpLevel').value); if (!lvl) return showToast('Уровень 1-30');
+  try { await api('/api/admin/give', { adminNick: currentNick, targetNick, bpLevel: lvl }); showToast('Уровень установлен!'); }
   catch (e) { showToast(e.message); }
 });
-$('revokeAdminBtn').addEventListener('click', async () => {
-  const target = $('adminTargetNick').value.trim(); if (!target) return showToast('Введи ник');
-  try { await api('/api/admin/setAdmin', { adminNick: currentNick, targetNick: target, value: false }); showToast(`👤 ${target} больше не админ`); }
+$('giveHeroBtn').addEventListener('click', async () => {
+  const targetNick = $('giveTarget').value.trim(); if (!targetNick) return showToast('Введи ник');
+  try {
+    await api('/api/admin/giveHero', { adminNick: currentNick, targetNick,
+      rarity: $('giveHeroRarity').value, index: parseInt($('giveHeroIndex').value) });
+    showToast('Герой выдан!');
+  } catch (e) { showToast(e.message); }
+});
+
+$('saveWorldBtn').addEventListener('click', async () => {
+  try {
+    await api('/api/admin/world', {
+      adminNick: currentNick,
+      multiplierPaws: parseFloat($('worldPawsMult').value) || 1,
+      multiplierCoins: parseFloat($('worldCoinsMult').value) || 1,
+      multiplierXp: parseFloat($('worldXpMult').value) || 1,
+      eventActive: $('worldEventActive').checked,
+      announcement: $('worldAnnouncement').value
+    });
+    await loadWorld(); showToast('Мир сохранён!');
+  } catch (e) { showToast(e.message); }
+});
+$('clearMarketBtn').addEventListener('click', async () => {
+  try { await api('/api/admin/clearMarket', { adminNick: currentNick }); loadMarket(); showToast('Рынок очищен'); }
   catch (e) { showToast(e.message); }
 });
-$('givePawsBtn').addEventListener('click', async () => {
+
+$('loadLogBtn').addEventListener('click', async () => {
+  try {
+    const d = await api('/api/admin/log/' + encodeURIComponent(currentNick));
+    const box = $('adminLogBox'); box.innerHTML = '';
+    (d.log || []).forEach(l => {
+      const row = document.createElement('div');
+      row.style.cssText = 'background:rgba(30,40,70,0.5);border-radius:6px;padding:4px 8px;margin-bottom:3px;';
+      row.textContent = `[${new Date(l.time).toLocaleString('ru-RU')}] ${l.admin} → ${l.action} ${l.target || ''} ${l.details || ''}`;
+      box.appendChild(row);
+    });
+  } catch (e) { showToast(e.message); }
+});
+
+$('addDevlogBtn').addEventListener('click', async () => {
+  const version = $('devlogVersion').value.trim();
+  const title = $('devlogTitle').value.trim();
+  const changes = $('devlogChanges').value.trim();
+  if (!version || !title) return showToast('Введи версию и название');
+  try {
+    await api('/api/devlog/add', { adminNick: currentNick, version, title, changes });
+    $('devlogVersion').value = ''; $('devlogTitle').value = ''; $('devlogChanges').value = '';
+    loadDevlog(); showToast('Девблог опубликован!');
+  } catch (e) { showToast(e.message); }
+});
+
+let pendingImgDataUrl = null;
+$('imgFile').addEventListener('change', (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    pendingImgDataUrl = ev.target.result;
+    $('imgPreview').innerHTML = `<img src="${pendingImgDataUrl}" style="width:100%;height:100%;object-fit:cover;">`;
+  };
+  reader.readAsDataURL(file);
+});
+$('uploadImgBtn').addEventListener('click', async () => {
+  if (!pendingImgDataUrl) return showToast('Выбери файл');
+  const type = $('imgType').value, rarity = $('imgRarity').value, index = parseInt($('imgIndex').value, 10);
+  const key = type === 'hero' ? `hero:${rarity}:${index}` : `enemy:${rarity}:0`;
+  try {
+    await api('/api/images/save', { adminNick: currentNick, key, dataUrl: pendingImgDataUrl });
+    await loadImages(); $('imgPreview').innerHTML = ''; pendingImgDataUrl = null;
+    renderMenu(); showToast('Фото сохранено!');
+  } catch (e) { showToast(e.message); }
+});
+$('deleteImgBtn').addEventListener('click', async () => {
+  const type = $('imgType').value, rarity = $('imgRarity').value, index = parseInt($('imgIndex').value, 10);
+  const key = type === 'hero' ? `hero:${rarity}:${index}` : `enemy:${rarity}:0`;
+  try { await api('/api/images/delete', { adminNick: currentNick, key }); await loadImages(); renderMenu(); showToast('Фото удалено'); }
+  catch (e) { showToast(e.message); }
+});
+
+$('selfPawsBtn').addEventListener('click', async () => {
   try { await api('/api/admin/give', { adminNick: currentNick, targetNick: currentNick, paws: 1000 }); const d = await api('/api/user/' + encodeURIComponent(currentNick)); applyUser(d.user); renderMenu(); showToast('+1000 🐾'); }
   catch (e) { showToast(e.message); }
 });
-$('giveCoinsBtn').addEventListener('click', async () => {
+$('selfCoinsBtn').addEventListener('click', async () => {
   try { await api('/api/admin/give', { adminNick: currentNick, targetNick: currentNick, coins: 1000 }); const d = await api('/api/user/' + encodeURIComponent(currentNick)); applyUser(d.user); renderMenu(); showToast('+1000 🪙'); }
   catch (e) { showToast(e.message); }
 });
-$('giveConesBtn').addEventListener('click', async () => {
+$('selfConesBtn').addEventListener('click', async () => {
   try { await api('/api/admin/give', { adminNick: currentNick, targetNick: currentNick, cones: 100 }); const d = await api('/api/user/' + encodeURIComponent(currentNick)); applyUser(d.user); renderMenu(); showToast('+100 🎄'); }
   catch (e) { showToast(e.message); }
 });
@@ -1145,78 +1384,19 @@ $('unlockAllCasesBtn').addEventListener('click', () => {
   for (const c of ['common','epic','legendary','mythic','mega','godly']) savedCases[c] = (savedCases[c] || 0) + 5;
   saveUser(); renderMenu(); showToast('Все кейсы ×5');
 });
-$('showAllPlayersBtn').addEventListener('click', async () => {
-  try {
-    const d = await api('/api/admin/allPlayers/' + encodeURIComponent(currentNick));
-    const box = $('allPlayersBox'); box.innerHTML = '';
-    d.players.forEach(p => {
-      const row = document.createElement('div');
-      row.textContent = `${p.nick}${p.isAdmin?' 👑':''} — ${p.paws} 🐾, ${p.coins} 🪙, ${p.cones} 🎄`;
-      box.appendChild(row);
-    });
-  } catch (e) { showToast(e.message); }
-});
-
-// БП админ
 $('adminUnlockFreeBP').addEventListener('click', async () => {
   bp.level = BP_MAX_LEVEL; bp.freeAllUnlocked = true; bp.freeClaimed = BP_MAX_LEVEL;
-  await saveUser(); renderMenu(); showToast('Бесплатный БП полностью разблокирован!');
+  await saveUser(); renderMenu(); showToast('Бесплатный БП разблокирован!');
 });
 $('adminUnlockPaidBP').addEventListener('click', async () => {
   bp.paid = true; bp.paidAllUnlocked = true; bp.paidClaimed = BP_MAX_LEVEL; bp.level = BP_MAX_LEVEL;
-  await saveUser(); renderMenu(); showToast('Платный БП полностью разблокирован!');
+  await saveUser(); renderMenu(); showToast('Платный БП разблокирован!');
 });
-
-// Девблог админ
-$('addDevlogBtn').addEventListener('click', async () => {
-  const version = $('devlogVersion').value.trim();
-  const title = $('devlogTitle').value.trim();
-  const changes = $('devlogChanges').value.trim();
-  if (!version || !title) return showToast('Введи версию и название');
+$('adminResetProgress').addEventListener('click', async () => {
+  if (!confirm('Точно сбросить весь свой прогресс?')) return;
   try {
-    await api('/api/devlog/add', { adminNick: currentNick, version, title, changes });
-    $('devlogVersion').value = ''; $('devlogTitle').value = ''; $('devlogChanges').value = '';
-    loadDevlog(); showToast('Девблог опубликован!');
-  } catch (e) { showToast(e.message); }
-});
-
-// Загрузка фото (админ)
-let pendingImgDataUrl = null;
-$('imgFile').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    pendingImgDataUrl = ev.target.result;
-    $('imgPreview').innerHTML = `<img src="${pendingImgDataUrl}" style="width:100%;height:100%;object-fit:cover;">`;
-  };
-  reader.readAsDataURL(file);
-});
-$('uploadImgBtn').addEventListener('click', async () => {
-  if (!pendingImgDataUrl) return showToast('Выбери файл');
-  const type = $('imgType').value;
-  const rarity = $('imgRarity').value;
-  const index = parseInt($('imgIndex').value, 10);
-  const key = type === 'hero' ? `hero:${rarity}:${index}` : `enemy:${rarity}:0`;
-  try {
-    await api('/api/images/save', { adminNick: currentNick, key, dataUrl: pendingImgDataUrl });
-    await loadImages();
-    $('imgPreview').innerHTML = '';
-    pendingImgDataUrl = null;
-    renderMenu();
-    showToast('Фото сохранено!');
-  } catch (e) { showToast(e.message); }
-});
-$('deleteImgBtn').addEventListener('click', async () => {
-  const type = $('imgType').value;
-  const rarity = $('imgRarity').value;
-  const index = parseInt($('imgIndex').value, 10);
-  const key = type === 'hero' ? `hero:${rarity}:${index}` : `enemy:${rarity}:0`;
-  try {
-    await api('/api/images/delete', { adminNick: currentNick, key });
-    await loadImages();
-    renderMenu();
-    showToast('Фото удалено');
+    const d = await api('/api/admin/resetProgress', { adminNick: currentNick, targetNick: currentNick });
+    applyUser(d.user); renderMenu(); showToast('Прогресс сброшен!');
   } catch (e) { showToast(e.message); }
 });
 
@@ -1241,7 +1421,7 @@ function showToast(text) {
 }
 
 // ============================================================
-//  ИГРА: НОВАЯ АРЕНА (полный экран, интереснее)
+//  ИГРА (полный экран)
 // ============================================================
 const W = 1600, H = 900;
 const canvas = $('gameCanvas');
@@ -1253,7 +1433,6 @@ function resize() {
   const cw = window.innerWidth, ch = window.innerHeight;
   canvas.width = cw * dpr; canvas.height = ch * dpr;
   canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-  // растягиваем на весь экран, сохраняя пропорции (cover-like)
   scale = Math.max(cw / W, ch / H);
   offsetX = (cw - W * scale) / 2; offsetY = (ch - H * scale) / 2;
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offsetX, dpr * offsetY);
@@ -1326,7 +1505,7 @@ canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
 const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
 // ============================================================
-//  КЛАССЫ ИГРОКА, ВРАГОВ, СНАРЯДОВ, МОНЕТ
+//  КЛАССЫ
 // ============================================================
 class Player {
   constructor(heroRarity, heroIndex) {
@@ -1344,9 +1523,7 @@ class Player {
     const src = HERO_IMGS[heroRarity]?.[heroIndex];
     if (src && src.startsWith('data:')) { this.imgLoaded = false; this.img.onload = () => this.imgLoaded = true; this.img.src = src; }
     else this.imgLoaded = false;
-
-    // Способности
-    this.shieldActive = 0;        // секунды
+    this.shieldActive = 0;
     this.shieldMaxCooldown = 15 - up.shield * 1.5;
     this.shieldCooldown = 0;
     this.ultMaxCooldown = 12 - up.ult * 1.0;
@@ -1384,7 +1561,6 @@ class Player {
     if (this.shieldActive > 0) this.shieldActive -= dt;
     if (this.shieldCooldown > 0) this.shieldCooldown -= dt;
     if (this.ultCooldown > 0) this.ultCooldown -= dt;
-
     let targetAngle = null, shouldFire = false;
     if (touchState.aimId !== null && touchState.aimPos) {
       targetAngle = Math.atan2(touchState.aimPos.y - this.y, touchState.aimPos.x - this.x); shouldFire = true;
@@ -1397,9 +1573,7 @@ class Player {
     }
     if (isTouchDevice && targetAngle !== null) shouldFire = true;
     if (targetAngle !== null) this.aimAngle = targetAngle;
-    if (shouldFire && this.fireCool <= 0 && targetAngle !== null) {
-      this.shoot(targetAngle); this.fireCool = 1 / this.fireRate;
-    }
+    if (shouldFire && this.fireCool <= 0 && targetAngle !== null) { this.shoot(targetAngle); this.fireCool = 1 / this.fireRate; }
   }
   findNearestEnemy() {
     let best = null, bestD = Infinity;
@@ -1423,7 +1597,6 @@ class Player {
     if (this.hp <= 0) { this.hp = 0; game.over = true; game.win = false; }
   }
   draw(ctx) {
-    // щит
     if (this.shieldActive > 0) {
       ctx.beginPath(); ctx.arc(this.x, this.y, this.radius + 14, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(100, 200, 255, ${0.4 + 0.3 * Math.sin(performance.now()/100)})`;
@@ -1472,11 +1645,8 @@ class Projectile {
     ctx.globalAlpha = 1;
     ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.rotation);
     ctx.font = '24px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (this.isEnemy) {
-      ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillText('🐾', 0, 0);
-    }
+    if (this.isEnemy) { ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); }
+    else ctx.fillText('🐾', 0, 0);
     ctx.restore();
   }
 }
@@ -1490,12 +1660,11 @@ class Coin {
     this.x += this.vx * dt; this.y += this.vy * dt;
     this.vx *= 0.96; this.vy *= 0.96; this.life -= dt;
     if (this.life <= 0) this.alive = false;
-    // магнит
     if (game.player) {
       const dx = game.player.x - this.x, dy = game.player.y - this.y;
       const d = Math.hypot(dx, dy);
       if (d < 150) { this.x += (dx / d) * 200 * dt; this.y += (dy / d) * 200 * dt; }
-      if (d < game.player.radius + 12) { this.alive = false; coins += 1; }
+      if (d < game.player.radius + 12) { this.alive = false; coins += Math.max(1, Math.round(worldData.multiplierCoins || 1)); }
     }
   }
   draw(ctx) {
@@ -1508,7 +1677,7 @@ class Coin {
 class Enemy {
   constructor(x, y, cfg, img, type) {
     this.x = x; this.y = y; this.radius = 30;
-    this.type = type || 'normal'; // normal | fast | tank | shooter
+    this.type = type || 'normal';
     this.hp = cfg.hp; this.maxHp = cfg.hp;
     this.speed = cfg.speed * (0.9 + Math.random() * 0.2);
     this.dmg = cfg.dmg; this.attackCool = 0; this.hitFlash = 0; this.alive = true;
@@ -1524,7 +1693,6 @@ class Enemy {
     const dx = game.player.x - this.x, dy = game.player.y - this.y;
     const d = Math.hypot(dx, dy);
     if (this.type === 'shooter') {
-      // держит дистанцию и стреляет
       if (d > 360) { this.x += (dx / d) * this.speed * dt; this.y += (dy / d) * this.speed * dt; }
       else if (d < 260) { this.x -= (dx / d) * this.speed * dt; this.y -= (dy / d) * this.speed * dt; }
       this.shootCool -= dt;
@@ -1552,7 +1720,6 @@ class Enemy {
         game.particles.push({ x: this.x, y: this.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
           life: 0.5, maxLife: 0.5, color: '#ff6060', size: 4 + Math.random() * 3 });
       }
-      // монеты
       const coinCount = this.type === 'tank' ? 3 : this.type === 'fast' ? 1 : 2;
       for (let i = 0; i < coinCount; i++) game.coins.push(new Coin(this.x, this.y));
     }
@@ -1585,9 +1752,6 @@ class Enemy {
   }
 }
 
-// ============================================================
-//  КОНТРОЛЛЕР ИГРЫ
-// ============================================================
 class GameController {
   constructor() {
     this.running = false; this.over = false; this.win = false;
@@ -1624,7 +1788,6 @@ class GameController {
     else if (side === 1) { x = W + 60; y = Math.random() * H; }
     else if (side === 2) { x = Math.random() * W; y = H + 60; }
     else { x = -60; y = Math.random() * H; }
-    // тип врага
     const r = Math.random();
     let type = 'normal';
     if (this.wave >= 2 && r < 0.2) type = 'fast';
@@ -1640,11 +1803,11 @@ class GameController {
     if (this.rewardGiven) return;
     this.rewardGiven = true;
     const wavesDone = Math.min(this.wave, this.totalWaves);
-    const reward = wavesDone * 5 + (this.win ? this.enemyCfg.reward : 0);
+    const baseReward = wavesDone * 5 + (this.win ? this.enemyCfg.reward : 0);
+    const reward = Math.round(baseReward * (worldData.multiplierPaws || 1));
     paws += reward;
-    const xpGain = wavesDone * 20 + this.kills * 2;
+    const xpGain = Math.round((wavesDone * 20 + this.kills * 2) * (worldData.multiplierXp || 1));
     this.xpEarned = xpGain;
-    // повышаем BP XP и уровень
     bp.xp += xpGain;
     while (bp.xp >= 100 && bp.level < BP_MAX_LEVEL) { bp.xp -= 100; bp.level++; }
     if (this.mode === 'newyear') {
@@ -1661,19 +1824,13 @@ class GameController {
       this.nextWaveIn -= dt;
       if (this.nextWaveIn <= 0) {
         this.wave++;
-        if (this.wave > this.totalWaves) {
-          this.over = true; this.win = true;
-          this.giveReward(); return;
-        }
+        if (this.wave > this.totalWaves) { this.over = true; this.win = true; this.giveReward(); return; }
         this.inWave = true; this.enemiesToSpawn = 4 + this.wave * 2; this.spawnTimer = 0;
       }
     } else {
       if (this.enemiesToSpawn > 0) {
         this.spawnTimer -= dt;
-        if (this.spawnTimer <= 0) {
-          this.spawnEnemy(); this.enemiesToSpawn--;
-          this.spawnTimer = Math.max(0.25, 0.8 - this.wave * 0.04);
-        }
+        if (this.spawnTimer <= 0) { this.spawnEnemy(); this.enemiesToSpawn--; this.spawnTimer = Math.max(0.25, 0.8 - this.wave * 0.04); }
       } else if (this.enemies.length === 0) {
         this.inWave = false; this.nextWaveIn = 2.5; this.difficulty = 1 + this.wave * 0.15;
       }
@@ -1682,7 +1839,6 @@ class GameController {
     for (const e of this.enemies) e.update(dt);
     this.enemies = this.enemies.filter(e => e.alive);
     for (const p of this.projectiles) p.update(dt);
-    // коллизии
     for (const p of this.projectiles) {
       if (!p.alive) continue;
       if (p.isEnemy) {
@@ -1721,7 +1877,6 @@ class GameController {
     ctx.strokeStyle = 'rgba(80, 120, 200, 0.06)'; ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
     if (touchState.aimPos || (mouse.active && !isTouchDevice)) this.drawCrosshair(ctx);
     for (const c of this.coins) c.draw(ctx);
     for (const e of this.enemies) e.draw(ctx);
@@ -1738,8 +1893,6 @@ class GameController {
       grd.addColorStop(0, 'transparent'); grd.addColorStop(1, `rgba(255, 0, 0, ${alpha})`);
       ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
     }
-
-    // HUD
     ctx.fillStyle = 'rgba(10, 15, 25, 0.85)'; ctx.fillRect(0, 0, W, 54);
     ctx.fillStyle = '#3a4a6a'; ctx.fillRect(0, 54, W, 2);
     ctx.font = 'bold 17px Arial'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -1751,7 +1904,6 @@ class GameController {
     ctx.strokeStyle = '#666'; ctx.lineWidth = 2; ctx.strokeRect(50, 15, hpW, 22);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 15px Arial'; ctx.textAlign = 'center';
     ctx.fillText(`${Math.ceil(this.player.hp)}/${this.player.maxHp}`, 50 + hpW/2, 27);
-
     ctx.textAlign = 'left'; ctx.font = 'bold 20px Arial';
     ctx.fillStyle = '#ffd070'; ctx.fillText(`🐾 ${paws}`, 340, 27);
     ctx.fillStyle = '#ffe070'; ctx.fillText(`🪙 ${coins}`, 520, 27);
@@ -1761,7 +1913,6 @@ class GameController {
     ctx.fillText(`Врагов: ${this.enemies.length}`, 950, 27);
     ctx.fillStyle = '#a0ffa0'; ctx.font = '16px Arial';
     ctx.fillText(`Ур. БП: ${bp.level}`, 1150, 27);
-
     if (touchState.moveId !== null) {
       const sx = (touchState.moveStart.x - offsetX) / scale;
       const sy = (touchState.moveStart.y - offsetY) / scale;
@@ -1775,7 +1926,6 @@ class GameController {
       ctx.fillStyle = 'rgba(120, 200, 255, 0.6)'; ctx.fill();
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'; ctx.lineWidth = 2; ctx.stroke();
     }
-
     if (this.over) {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.8)'; ctx.fillRect(0, 0, W, H);
       ctx.textAlign = 'center';
@@ -1785,7 +1935,7 @@ class GameController {
         ctx.fillStyle = '#fff'; ctx.font = 'bold 28px Arial';
         ctx.fillText(`Ты пережил все ${this.totalWaves} волн!`, W / 2, H / 2 - 30);
         ctx.fillStyle = '#ffd070'; ctx.font = 'bold 32px Arial';
-        ctx.fillText(`+${this.totalWaves * 5 + this.enemyCfg.reward} 🐾`, W / 2, H / 2 + 30);
+        ctx.fillText(`+${Math.round((this.totalWaves * 5 + this.enemyCfg.reward) * (worldData.multiplierPaws || 1))} 🐾`, W / 2, H / 2 + 30);
         ctx.fillStyle = '#a0c0ff'; ctx.font = 'bold 22px Arial';
         ctx.fillText(`+${this.xpEarned} XP БП`, W / 2, H / 2 + 70);
       } else {
@@ -1793,7 +1943,7 @@ class GameController {
         ctx.fillText('ТЕБЯ ЗАЛАПАЛИ!', W / 2, H / 2 - 100);
         ctx.fillStyle = '#fff'; ctx.font = 'bold 28px Arial';
         ctx.fillText(`Дошёл до волны ${this.wave}/${this.totalWaves}`, W / 2, H / 2 - 30);
-        ctx.fillText(`Награда: +${Math.min(this.wave, this.totalWaves) * 5} 🐾`, W / 2, H / 2 + 20);
+        ctx.fillText(`Награда: +${Math.round(Math.min(this.wave, this.totalWaves) * 5 * (worldData.multiplierPaws || 1))} 🐾`, W / 2, H / 2 + 20);
         ctx.fillStyle = '#a0c0ff'; ctx.font = 'bold 22px Arial';
         ctx.fillText(`+${this.xpEarned} XP БП`, W / 2, H / 2 + 60);
       }
@@ -1817,8 +1967,6 @@ class GameController {
 }
 
 const game = new GameController();
-
-// способности в бою
 function updateAbilityUI() {
   if (!game.player) return;
   const p = game.player;
@@ -1835,10 +1983,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   game.update(dt);
-  if (game.running) {
-    game.draw(ctx);
-    updateAbilityUI();
-  }
+  if (game.running) { game.draw(ctx); updateAbilityUI(); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
