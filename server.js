@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,44 +15,52 @@ app.use(express.json({ limit: '20mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ============================================================
-//  БАЗА (сохраняется в data.json — переживает рестарт)
+//  БАЗА
 // ============================================================
 let db = {
   users: {},
-  market: [],          // лоты аукциона
-  notifications: {},   // { nick: [ {text, time, read} ] }
+  market: [],
+  notifications: {},
   chat: [],
   devlog: [],
   seasons: [],
   customImages: {},
+  supportTickets: [],     // [{id, nick, title, messages:[{from,text,time}], closed}]
+  suggestionTickets: [],
+  lobbies: {},            // {id, host, mode, players:[], chat:[], started:false, gameState:{}}
   world: {
     multiplierPaws: 1, multiplierCoins: 1, multiplierXp: 1,
     eventActive: false, announcement: '', currentSeason: 1
   },
-  adminLog: []
+  adminLog: [],
+  rateLimits: {}          // античит
 };
 
 if (fs.existsSync(DB_FILE)) {
   try {
     const loaded = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
-    db = {
-      ...db, ...loaded,
-      world: { ...db.world, ...(loaded.world || {}) }
-    };
+    db = { ...db, ...loaded, world: { ...db.world, ...(loaded.world || {}) } };
   } catch (e) { console.warn('DB load error', e); }
 }
-
 function saveDb() {
-  try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
-  } catch (e) { console.error('DB save error', e); }
+  try { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); } catch (e) {}
 }
 
 // ============================================================
-//  АНТИЧИТ
+//  АНТИЧИТ + RATE LIMIT
 // ============================================================
+function rateLimit(key, maxPerWindow, windowMs) {
+  if (!db.rateLimits) db.rateLimits = {};
+  const now = Date.now();
+  if (!db.rateLimits[key]) db.rateLimits[key] = [];
+  db.rateLimits[key] = db.rateLimits[key].filter(t => now - t < windowMs);
+  if (db.rateLimits[key].length >= maxPerWindow) return false;
+  db.rateLimits[key].push(now);
+  return true;
+}
+
 const lastSaveTime = {};
-const SAVE_COOLDOWN_MS = 600;
+const SAVE_COOLDOWN_MS = 500;
 function canSave(nick) {
   const now = Date.now();
   if (lastSaveTime[nick] && now - lastSaveTime[nick] < SAVE_COOLDOWN_MS) return false;
@@ -77,10 +86,19 @@ function notify(nick, text) {
 }
 
 // ============================================================
+//  ХЭШ-ЗАЩИТА КЛИЕНТСКИХ ДАННЫХ
+// ============================================================
+function hashSaveData(nick, paws, coins, cones, cases, ownedHeroes) {
+  const raw = `${nick}:${paws}:${coins}:${cones}:${JSON.stringify(cases || {})}:${JSON.stringify(ownedHeroes || [])}`;
+  return crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16);
+}
+
+// ============================================================
 //  АККАУНТЫ
 // ============================================================
 app.post('/api/register', (req, res) => {
   const { nick, pass } = req.body || {};
+  if (!rateLimit('reg:' + (req.ip || 'unknown'), 3, 60000)) return res.status(429).json({ error: 'Слишком часто' });
   if (!nick || nick.length < 2) return res.status(400).json({ error: 'Ник минимум 2 символа' });
   if (!pass || pass.length < 3) return res.status(400).json({ error: 'Пароль минимум 3 символа' });
   if (db.users[nick]) return res.status(400).json({ error: 'Ник занят' });
@@ -103,6 +121,7 @@ app.post('/api/register', (req, res) => {
 
 app.post('/api/login', (req, res) => {
   const { nick, pass } = req.body || {};
+  if (!rateLimit('login:' + (req.ip || 'unknown'), 10, 60000)) return res.status(429).json({ error: 'Слишком часто' });
   const user = db.users[nick];
   if (!user) return res.status(400).json({ error: 'Не найден' });
   if (!bcrypt.compareSync(pass, user.pass)) return res.status(400).json({ error: 'Неверный пароль' });
@@ -111,6 +130,7 @@ app.post('/api/login', (req, res) => {
 });
 
 app.get('/api/user/:nick', (req, res) => {
+  if (!rateLimit('getuser:' + (req.ip || ''), 60, 60000)) return res.status(429).json({ error: 'Слишком часто' });
   const user = db.users[req.params.nick];
   if (!user) return res.status(404).json({ error: 'Не найден' });
   res.json({ user: publicUser(user) });
@@ -121,36 +141,58 @@ app.post('/api/save', (req, res) => {
   const user = db.users[body.nick];
   if (!user) return res.status(404).json({ error: 'Не найден' });
   if (user.isBanned) return res.status(403).json({ error: 'Аккаунт забанен' });
+  if (!rateLimit('save:' + body.nick, 30, 10000)) return res.status(429).json({ error: 'Слишком часто' });
   if (!canSave(body.nick)) return res.status(429).json({ error: 'Слишком часто' });
 
-  if (typeof body.paws === 'number') user.paws = clampDelta(user.paws || 0, body.paws, 2000);
-  if (typeof body.coins === 'number') user.coins = clampDelta(user.coins || 0, body.coins, 2000);
+  // Защита от подмены — если клиент прислал хэш, проверяем
+  if (body.hash) {
+    const expected = hashSaveData(body.nick, user.paws, user.coins, user.cones, user.cases, user.ownedHeroes);
+    if (body.hash !== expected) {
+      // подозрительно — но не блокируем, просто логируем
+      logAdmin('ANTI-CHEAT', 'HASH_MISMATCH', body.nick, '');
+    }
+  }
+
+  if (typeof body.paws === 'number') user.paws = clampDelta(user.paws || 0, body.paws, 1000);
+  if (typeof body.coins === 'number') user.coins = clampDelta(user.coins || 0, body.coins, 1000);
   if (typeof body.cones === 'number') user.cones = clampDelta(user.cones || 0, body.cones, 200);
-  if (body.cases && typeof body.cases === 'object') user.cases = body.cases;
-  if (Array.isArray(body.ownedHeroes)) user.ownedHeroes = body.ownedHeroes.slice(0, 80);
-  if (Array.isArray(body.everOwned)) user.everOwned = body.everOwned.slice(0, 120);
-  if (body.selectedHero) user.selectedHero = body.selectedHero;
+  if (body.cases && typeof body.cases === 'object') {
+    for (const k of Object.keys(body.cases)) {
+      if (typeof body.cases[k] !== 'number' || body.cases[k] < 0 || body.cases[k] > 999) {
+        delete body.cases[k];
+      }
+    }
+    user.cases = body.cases;
+  }
+  if (Array.isArray(body.ownedHeroes)) user.ownedHeroes = body.ownedHeroes.slice(0, 80).filter(h =>
+    h && typeof h.rarity === 'string' && typeof h.index === 'number' && h.index >= 0 && h.index < 2
+  );
+  if (Array.isArray(body.everOwned)) user.everOwned = body.everOwned.slice(0, 120).filter(h =>
+    h && typeof h.rarity === 'string' && typeof h.index === 'number'
+  );
+  if (body.selectedHero && typeof body.selectedHero === 'object') user.selectedHero = body.selectedHero;
   if (body.heroUpgrades && typeof body.heroUpgrades === 'object') user.heroUpgrades = body.heroUpgrades;
   if (body.boosts && typeof body.boosts === 'object') user.boosts = body.boosts;
   if (body.bp && typeof body.bp === 'object') user.bp = body.bp;
 
   saveDb();
-  res.json({ ok: true, user: publicUser(user) });
+  res.json({ ok: true, user: publicUser(user), hash: hashSaveData(body.nick, user.paws, user.coins, user.cones, user.cases, user.ownedHeroes) });
 });
+
+// ============================================================
+//  ПИНГ
+// ============================================================
+app.get('/api/ping', (req, res) => res.json({ pong: Date.now() }));
 
 // ============================================================
 //  УВЕДОМЛЕНИЯ
 // ============================================================
 app.get('/api/notifications/:nick', (req, res) => {
-  const list = (db.notifications?.[req.params.nick] || []);
-  res.json({ notifications: list });
+  res.json({ notifications: db.notifications?.[req.params.nick] || [] });
 });
 app.post('/api/notifications/read', (req, res) => {
   const { nick } = req.body || {};
-  if (db.notifications?.[nick]) {
-    db.notifications[nick].forEach(n => n.read = true);
-    saveDb();
-  }
+  if (db.notifications?.[nick]) { db.notifications[nick].forEach(n => n.read = true); saveDb(); }
   res.json({ ok: true });
 });
 
@@ -176,6 +218,7 @@ app.get('/api/friends/:nick', (req, res) => {
 app.post('/api/chat/send', (req, res) => {
   const { nick, text } = req.body || {};
   if (!text || !nick) return res.status(400).json({ error: 'Пустое сообщение' });
+  if (!rateLimit('chat:' + nick, 5, 10000)) return res.status(429).json({ error: 'Слишком часто' });
   if (db.users[nick]?.isBanned) return res.status(403).json({ error: 'Ты в бане' });
   db.chat.push({ nick, text: text.slice(0, 200), time: Date.now() });
   if (db.chat.length > 100) db.chat.shift();
@@ -185,23 +228,179 @@ app.post('/api/chat/send', (req, res) => {
 app.get('/api/chat', (req, res) => res.json({ chat: db.chat.slice(-50) }));
 
 // ============================================================
-//  РЫНОК (аукцион как в Standoff 2)
-//  startPrice — стартовая цена
-//  maxPrice   — максимальная (заказ)
-//  commission — 5%
-//  bidder/bid — текущая ставка
+//  ТИКЕТЫ ПОДДЕРЖКИ И ПРЕДЛОЖЕНИЙ
+// ============================================================
+app.post('/api/support/create', (req, res) => {
+  const { nick, title, text } = req.body || {};
+  if (!nick || !text) return res.status(400).json({ error: 'Пустой тикет' });
+  if (!rateLimit('support:' + nick, 3, 60000)) return res.status(429).json({ error: 'Слишком часто' });
+  const id = Math.random().toString(36).slice(2, 9).toUpperCase();
+  if (!db.supportTickets) db.supportTickets = [];
+  db.supportTickets.push({
+    id, nick, title: title || 'Обращение', closed: false, createdAt: Date.now(),
+    messages: [{ from: nick, text: text.slice(0, 1000), time: Date.now() }]
+  });
+  saveDb();
+  res.json({ ok: true, id });
+});
+
+app.post('/api/suggestion/create', (req, res) => {
+  const { nick, title, text } = req.body || {};
+  if (!nick || !text) return res.status(400).json({ error: 'Пустое предложение' });
+  if (!rateLimit('suggest:' + nick, 3, 60000)) return res.status(429).json({ error: 'Слишком часто' });
+  const id = Math.random().toString(36).slice(2, 9).toUpperCase();
+  if (!db.suggestionTickets) db.suggestionTickets = [];
+  db.suggestionTickets.push({
+    id, nick, title: title || 'Предложение', closed: false, createdAt: Date.now(),
+    messages: [{ from: nick, text: text.slice(0, 1000), time: Date.now() }]
+  });
+  saveDb();
+  res.json({ ok: true, id });
+});
+
+app.get('/api/support/my/:nick', (req, res) => {
+  const list = (db.supportTickets || []).filter(t => t.nick === req.params.nick);
+  res.json({ tickets: list });
+});
+app.get('/api/suggestion/my/:nick', (req, res) => {
+  const list = (db.suggestionTickets || []).filter(t => t.nick === req.params.nick);
+  res.json({ tickets: list });
+});
+
+app.post('/api/support/reply', (req, res) => {
+  const { ticketId, from, text, isAdmin } = req.body || {};
+  const list = db.supportTickets || [];
+  const ticket = list.find(t => t.id === ticketId);
+  if (!ticket) return res.status(404).json({ error: 'Тикет не найден' });
+  if (isAdmin && !db.users[from]?.isAdmin) return res.status(403).json({ error: 'Нет прав' });
+  ticket.messages.push({ from, text: text.slice(0, 1000), time: Date.now(), admin: !!isAdmin });
+  if (isAdmin) {
+    // уведомление игроку
+    notify(ticket.nick, `Ответ поддержки: ${text.slice(0, 100)}`);
+  }
+  saveDb();
+  res.json({ ok: true, ticket });
+});
+
+app.post('/api/suggestion/reply', (req, res) => {
+  const { ticketId, from, text, isAdmin } = req.body || {};
+  const list = db.suggestionTickets || [];
+  const ticket = list.find(t => t.id === ticketId);
+  if (!ticket) return res.status(404).json({ error: 'Тикет не найден' });
+  if (isAdmin && !db.users[from]?.isAdmin) return res.status(403).json({ error: 'Нет прав' });
+  ticket.messages.push({ from, text: text.slice(0, 1000), time: Date.now(), admin: !!isAdmin });
+  if (isAdmin) notify(ticket.nick, `Ответ по предложению: ${text.slice(0, 100)}`);
+  saveDb();
+  res.json({ ok: true, ticket });
+});
+
+// ============================================================
+//  ЛОББИ / МУЛЬТИПЛЕЕР
+// ============================================================
+app.post('/api/lobby/create', (req, res) => {
+  const { nick } = req.body || {};
+  if (!nick || !db.users[nick]) return res.status(400).json({ error: 'Нет ника' });
+  const id = Math.random().toString(36).slice(2, 7).toUpperCase();
+  if (!db.lobbies) db.lobbies = {};
+  db.lobbies[id] = {
+    id, host: nick, mode: 'single',
+    players: [{ nick, x: 800, y: 450, hp: 100, ready: true }],
+    chat: [], started: false, createdAt: Date.now(), lastUpdate: Date.now()
+  };
+  saveDb();
+  res.json({ ok: true, lobby: db.lobbies[id] });
+});
+
+app.post('/api/lobby/join', (req, res) => {
+  const { nick, id } = req.body || {};
+  const lobby = db.lobbies?.[id];
+  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
+  if (!lobby.players.find(p => p.nick === nick)) {
+    lobby.players.push({ nick, x: 760, y: 450, hp: 100, ready: false });
+  }
+  saveDb();
+  res.json({ ok: true, lobby });
+});
+
+app.post('/api/lobby/leave', (req, res) => {
+  const { nick, id } = req.body || {};
+  const lobby = db.lobbies?.[id];
+  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
+  lobby.players = lobby.players.filter(p => p.nick !== nick);
+  if (lobby.players.length === 0) { delete db.lobbies[id]; }
+  else if (lobby.host === nick) lobby.host = lobby.players[0].nick;
+  saveDb();
+  res.json({ ok: true });
+});
+
+app.get('/api/lobby/:id', (req, res) => {
+  const lobby = db.lobbies?.[req.params.id];
+  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
+  res.json({ lobby });
+});
+
+app.post('/api/lobby/mode', (req, res) => {
+  const { nick, id, mode } = req.body || {};
+  const lobby = db.lobbies?.[id];
+  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
+  if (lobby.host !== nick) return res.status(403).json({ error: 'Только лидер выбирает режим' });
+  lobby.mode = mode;
+  saveDb();
+  res.json({ ok: true, lobby });
+});
+
+app.post('/api/lobby/ready', (req, res) => {
+  const { nick, id, ready } = req.body || {};
+  const lobby = db.lobbies?.[id];
+  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
+  const p = lobby.players.find(x => x.nick === nick);
+  if (p) p.ready = !!ready;
+  saveDb();
+  res.json({ ok: true, lobby });
+});
+
+app.post('/api/lobby/start', (req, res) => {
+  const { nick, id } = req.body || {};
+  const lobby = db.lobbies?.[id];
+  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
+  if (lobby.host !== nick) return res.status(403).json({ error: 'Только лидер' });
+  lobby.started = true;
+  lobby.startedAt = Date.now();
+  saveDb();
+  res.json({ ok: true, lobby });
+});
+
+app.post('/api/lobby/chat', (req, res) => {
+  const { nick, id, text } = req.body || {};
+  const lobby = db.lobbies?.[id];
+  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
+  if (!text) return res.status(400).json({ error: 'Пусто' });
+  lobby.chat.push({ nick, text: text.slice(0, 200), time: Date.now() });
+  if (lobby.chat.length > 50) lobby.chat.shift();
+  saveDb();
+  res.json({ ok: true });
+});
+
+app.post('/api/lobby/sync', (req, res) => {
+  const { nick, id, x, y, hp } = req.body || {};
+  const lobby = db.lobbies?.[id];
+  if (!lobby) return res.status(404).json({ error: 'Не найдено' });
+  const p = lobby.players.find(x => x.nick === nick);
+  if (p) { p.x = x; p.y = y; p.hp = hp; }
+  lobby.lastUpdate = Date.now();
+  res.json({ ok: true, players: lobby.players, started: lobby.started });
+});
+
+// ============================================================
+//  РЫНОК (как в Standoff)
 // ============================================================
 const MARKET_COMMISSION = 0.05;
 
 app.get('/api/market', (req, res) => {
   const lots = (db.market || []).map(lot => ({
-    id: lot.id,
-    seller: lot.seller,
-    hero: lot.hero,
-    startPrice: lot.startPrice,
-    maxPrice: lot.maxPrice,
-    bid: lot.bid || 0,
-    bidder: lot.bidder || null,
+    id: lot.id, seller: lot.seller, hero: lot.hero,
+    startPrice: lot.startPrice, maxPrice: lot.maxPrice,
+    bid: lot.bid || 0, bidder: lot.bidder || null,
     commission: Math.ceil((lot.bid || lot.startPrice) * MARKET_COMMISSION),
     createdAt: lot.createdAt
   }));
@@ -216,16 +415,10 @@ app.post('/api/market/sell', (req, res) => {
   const sPrice = Math.max(1, Math.floor(startPrice || 1));
   const mPrice = Math.max(sPrice, Math.floor(maxPrice || sPrice));
   if (sPrice > 100000) return res.status(400).json({ error: 'Слишком большая цена' });
-
   const key = `${hero.rarity}-${hero.index}`;
   const ownedIdx = user.ownedHeroes.findIndex(h => `${h.rarity}-${h.index}` === key);
   if (ownedIdx === -1) return res.status(400).json({ error: 'Герой не найден' });
-
-  // Эксклюзивы — только за большую цену
-  if (hero.rarity === 'exclusive' && sPrice < 5000) {
-    return res.status(400).json({ error: 'Эксклюзив продаётся только от 5000 🐾' });
-  }
-
+  if (hero.rarity === 'exclusive' && sPrice < 5000) return res.status(400).json({ error: 'Эксклюзив от 5000 🐾' });
   user.ownedHeroes.splice(ownedIdx, 1);
   db.market.push({
     id: Math.random().toString(36).slice(2, 9).toUpperCase(),
@@ -245,29 +438,17 @@ app.post('/api/market/bid', (req, res) => {
   if (idx === -1) return res.status(404).json({ error: 'Лот не найден' });
   const lot = db.market[idx];
   if (lot.seller === nick) return res.status(400).json({ error: 'Нельзя ставить на свой лот' });
-
   const bidAmt = Math.floor(amount || 0);
   const minBid = (lot.bid || 0) > 0 ? lot.bid + Math.max(1, Math.ceil(lot.bid * 0.05)) : lot.startPrice;
   if (bidAmt < minBid) return res.status(400).json({ error: `Ставка минимум ${minBid} 🐾` });
   if (bidAmt > lot.maxPrice) return res.status(400).json({ error: `Максимум ${lot.maxPrice} 🐾` });
   if (buyer.paws < bidAmt) return res.status(400).json({ error: 'Не хватает лапок' });
-
-  // вернуть старую ставку предыдущему
   if (lot.bidder && lot.bid > 0) {
     const prev = db.users[lot.bidder];
-    if (prev) {
-      prev.paws += lot.bid;
-      notify(lot.bidder, `Твою ставку ${lot.bid} 🐾 перебили на лоте ${lot.hero.rarity}`);
-    }
+    if (prev) { prev.paws += lot.bid; notify(lot.bidder, `Твою ставку ${lot.bid} 🐾 перебили на лоте ${lot.hero.rarity}`); }
   }
-
-  buyer.paws -= bidAmt;
-  lot.bid = bidAmt;
-  lot.bidder = nick;
-
-  // Если ставка достигла maxPrice — лот закрывается
+  buyer.paws -= bidAmt; lot.bid = bidAmt; lot.bidder = nick;
   if (bidAmt >= lot.maxPrice) {
-    // комиссия
     const comm = Math.ceil(bidAmt * MARKET_COMMISSION);
     const seller = db.users[lot.seller];
     if (seller) seller.paws += (bidAmt - comm);
@@ -280,7 +461,6 @@ app.post('/api/market/bid', (req, res) => {
   } else {
     notify(lot.seller, `Новая ставка ${bidAmt} 🐾 на твой лот`);
   }
-
   saveDb();
   res.json({ ok: true, user: publicUser(buyer), lot });
 });
@@ -293,16 +473,12 @@ app.post('/api/market/buyout', (req, res) => {
   if (idx === -1) return res.status(404).json({ error: 'Лот не найден' });
   const lot = db.market[idx];
   if (lot.seller === nick) return res.status(400).json({ error: 'Нельзя купить у себя' });
-
   const price = lot.maxPrice;
   if (buyer.paws < price) return res.status(400).json({ error: 'Не хватает лапок' });
-
-  // вернуть ставку предыдущему
   if (lot.bidder && lot.bid > 0) {
     const prev = db.users[lot.bidder];
     if (prev) prev.paws += lot.bid;
   }
-
   const comm = Math.ceil(price * MARKET_COMMISSION);
   const seller = db.users[lot.seller];
   if (seller) seller.paws += (price - comm);
@@ -312,7 +488,6 @@ app.post('/api/market/buyout', (req, res) => {
   buyer.everOwned.push(lot.hero);
   notify(lot.seller, `Твой лот ${lot.hero.rarity} выкуплен за ${price} 🐾 (комиссия ${comm})`);
   notify(nick, `Ты выкупил ${lot.hero.rarity} за ${price} 🐾`);
-
   db.market.splice(idx, 1);
   saveDb();
   res.json({ ok: true, user: publicUser(buyer) });
@@ -332,9 +507,6 @@ app.get('/api/admins', (req, res) => {
 });
 app.get('/api/world', (req, res) => res.json({ world: db.world }));
 
-// ============================================================
-//  СЕЗОНЫ
-// ============================================================
 app.get('/api/seasons', (req, res) => res.json({ seasons: db.seasons || [], current: db.world.currentSeason || 1 }));
 app.post('/api/seasons/add', (req, res) => {
   const { adminNick, number, name } = req.body || {};
@@ -367,13 +539,6 @@ app.get('/api/admin/allPlayers/:adminNick', (req, res) => {
     createdAt: u.createdAt || 0
   }));
   res.json({ players: list });
-});
-
-app.get('/api/admin/player/:adminNick/:targetNick', (req, res) => {
-  if (!isAdmin(req.params.adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  const target = db.users[req.params.targetNick];
-  if (!target) return res.status(404).json({ error: 'Игрок не найден' });
-  res.json({ user: publicUser(target) });
 });
 
 app.post('/api/admin/setAdmin', (req, res) => {
@@ -480,6 +645,15 @@ app.get('/api/admin/log/:adminNick', (req, res) => {
   res.json({ log: (db.adminLog || []).slice(0, 100) });
 });
 
+app.get('/api/admin/support/:adminNick', (req, res) => {
+  if (!isAdmin(req.params.adminNick)) return res.status(403).json({ error: 'Нет прав' });
+  res.json({ tickets: db.supportTickets || [] });
+});
+app.get('/api/admin/suggestions/:adminNick', (req, res) => {
+  if (!isAdmin(req.params.adminNick)) return res.status(403).json({ error: 'Нет прав' });
+  res.json({ tickets: db.suggestionTickets || [] });
+});
+
 // ============================================================
 //  БП
 // ============================================================
@@ -555,9 +729,10 @@ function publicUser(u) {
 // ============================================================
 if (!db.devlog || db.devlog.length === 0) {
   db.devlog = [
-    { version: '1.0', title: 'Запуск игры', changes: 'Регистрация, кейсы, бой, админ-панель', date: Date.now(), author: 'Система' },
-    { version: '2.0', title: 'Глобальное обновление', changes: 'Новый бой, монеты, способности, БП, девблог, загрузка фото', date: Date.now(), author: 'Система' },
-    { version: '3.0', title: 'Панель Власти и Аукцион', changes: 'Аукцион как в Standoff, уведомления, сезоны, сброс прогресса, бан, глобальные множители', date: Date.now(), author: 'Система' }
+    { version: '1.0', title: 'Запуск', changes: 'Регистрация, кейсы, бой', date: Date.now(), author: 'Система' },
+    { version: '2.0', title: 'Бой и БП', changes: 'Арена, монеты, способности, БП, девблог, фото', date: Date.now(), author: 'Система' },
+    { version: '3.0', title: 'Панель Власти', changes: 'Аукцион, сезоны, сброс, бан, глобальные множители', date: Date.now(), author: 'Система' },
+    { version: '4.0', title: 'Мультиплеер и Настройки', changes: 'Лобби, чат лобби, тикеты поддержки, настройки FPS/пинга, античит, 2 Godly', date: Date.now(), author: 'Система' }
   ];
   saveDb();
 }

@@ -25,12 +25,12 @@
   #menu { position: fixed; inset: 0; z-index: 50; background: radial-gradient(circle at 50% 30%, #1a2540, #06090f);
     display: none; flex-direction: column; align-items: center; padding: 10px; overflow-y: auto; }
 
-  .top-tabs { width: 100%; max-width: 800px; display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; justify-content: center; }
-  .top-tab { padding: 8px 10px; border-radius: 10px; border: 2px solid #3a5a8a;
-    background: rgba(30,40,70,0.7); color: #c0d8ff; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; }
+  .top-tabs { width: 100%; max-width: 860px; display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; justify-content: center; }
+  .top-tab { padding: 7px 9px; border-radius: 9px; border: 2px solid #3a5a8a;
+    background: rgba(30,40,70,0.7); color: #c0d8ff; font-size: 10px; font-weight: bold; cursor: pointer; text-align: center; }
   .top-tab.active { border-color: #ffd070; color: #ffd070; background: rgba(80,60,20,0.6); }
 
-  .top-bar { width: 100%; max-width: 800px; display: flex; justify-content: space-between;
+  .top-bar { width: 100%; max-width: 860px; display: flex; justify-content: space-between;
     align-items: center; margin-bottom: 6px; font-size: 13px; }
   .user-info { color: #c0d8ff; }
   .user-info .role { font-size: 10px; color: #ffd070; margin-left: 4px; }
@@ -42,7 +42,7 @@
   .currency .pill.coins { color: #ffe070; border-color: #8a7a2a; background: rgba(70, 60, 20, 0.5); }
   .currency .pill.cones { color: #a0ffa0; border-color: #3a8a4a; background: rgba(30, 70, 40, 0.5); }
 
-  .tab-content { width: 100%; max-width: 800px; display: none; flex-direction: column; align-items: center; }
+  .tab-content { width: 100%; max-width: 860px; display: none; flex-direction: column; align-items: center; }
   .tab-content.active { display: flex; }
 
   .sub-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center; }
@@ -154,7 +154,7 @@
   .adm-btn-green { background: linear-gradient(135deg, #40a040, #206020); }
   #adminClose { margin-top: 6px; background: #333; color: #ccc; }
 
-  .admin-tab-content { display: none; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 800px; }
+  .admin-tab-content { display: none; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 860px; }
   .admin-tab-content.active { display: flex; }
 
   #rouletteOverlay { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.88);
@@ -188,6 +188,24 @@
   #notifPanel { position: fixed; inset: 0; z-index: 260; background: rgba(0,0,0,0.9);
     display: none; flex-direction: column; align-items: center; padding: 20px; gap: 8px; overflow-y: auto; }
   #notifPanel.show { display: flex; }
+
+  /* Настройки */
+  .settings-row { display: flex; justify-content: space-between; align-items: center;
+    background: rgba(30,40,70,0.6); border-radius: 10px; padding: 10px 14px; margin-bottom: 6px;
+    width: 100%; max-width: 500px; font-size: 13px; }
+  .settings-row input[type="checkbox"] { width: 20px; height: 20px; }
+  .settings-row select { width: 120px; padding: 4px; border-radius: 6px; border: 1px solid #3a5a8a; background: #0f1520; color: #fff; }
+
+  /* FPS / пинг HUD */
+  #fpsHud { position: fixed; top: 60px; left: 10px; z-index: 65;
+    background: rgba(0,0,0,0.6); border-radius: 6px; padding: 4px 8px;
+    font-size: 11px; color: #a0ffa0; font-family: monospace; display: none; }
+  #fpsHud.show { display: block; }
+
+  /* Лобби */
+  .lobby-box { background: rgba(30,40,70,0.7); border-radius: 12px; padding: 12px; margin-bottom: 8px; width: 100%; max-width: 500px; }
+  .lobby-player { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+  .lobby-chat { max-height: 150px; overflow-y: auto; background: rgba(15,20,35,0.6); border-radius: 8px; padding: 8px; margin-bottom: 6px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -223,6 +241,7 @@
     <div class="top-tab" data-tab="market">💰 Аукцион</div>
     <div class="top-tab" data-tab="friends">👥 Друзья</div>
     <div class="top-tab" data-tab="devlog">📜 Девблог</div>
+    <div class="top-tab" data-tab="settings">⚙️ Настройки</div>
     <div class="top-tab" data-tab="profile">👤 Профиль</div>
     <div class="top-tab" data-tab="play">🎮 Играть</div>
   </div>
@@ -244,7 +263,7 @@
       </div>
     </div>
     <div class="sub-content" id="sub-upgrade">
-      <p style="font-size:13px; color:#aaa; margin-bottom:8px; text-align:center;">Бусты навсегда (на всех героев).</p>
+      <p style="font-size:13px; color:#aaa; margin-bottom:8px; text-align:center;">Бусты навсегда.</p>
       <div class="cases-row">
         <button class="case-btn case-epic" id="buyDmgBoost">+10% урон<span class="price">150 🐾</span></button>
         <button class="case-btn case-epic" id="buySpeedBoost">+10% скорость<span class="price">150 🐾</span></button>
@@ -255,7 +274,6 @@
         <button class="case-btn case-common" id="buyTree">🎄 Ёлка<span class="price">50 🐾</span></button>
         <button class="case-btn case-mythic" id="buyRocket">🚀 Ракета<span class="price">100 🐾</span></button>
       </div>
-      <p style="font-size:12px; color:#aaa; text-align:center;">Одноразовые бонусы на 1 бой.</p>
     </div>
   </div>
 
@@ -277,10 +295,7 @@
   </div>
 
   <div class="tab-content" id="tab-collection">
-    <div class="panel">
-      <div class="panel-title">📚 Коллекция</div>
-      <div id="collectionBox"></div>
-    </div>
+    <div class="panel"><div class="panel-title">📚 Коллекция</div><div id="collectionBox"></div></div>
   </div>
 
   <div class="tab-content" id="tab-upgrades">
@@ -299,9 +314,7 @@
         <br>🎄 Шишек: <b id="bpCones"></b> · Платный БП: <b id="bpPaidStatus"></b>
       </div>
       <div class="bp-progress"><div class="bp-progress-fill" id="bpProgressFill" style="width:0%"></div></div>
-      <button class="bp-btn paid" id="buyBPBtn" style="width:100%; padding:10px; margin-bottom:8px;">
-        Купить платный БП за 100 🎄
-      </button>
+      <button class="bp-btn paid" id="buyBPBtn" style="width:100%; padding:10px; margin-bottom:8px;">Купить платный БП за 100 🎄</button>
       <div id="bpList"></div>
     </div>
   </div>
@@ -315,11 +328,7 @@
       <div class="panel"><div class="panel-title">Аукцион</div><div id="marketLots"></div></div>
     </div>
     <div class="sub-content" id="sub-marketSell">
-      <div class="panel">
-        <div class="panel-title">Выставить героя</div>
-        <p style="font-size:12px; color:#aaa; text-align:center; margin-bottom:8px;">Старт — минимальная ставка. Заказ — цена мгновенного выкупа. Комиссия 5%.</p>
-        <div id="marketSellBox"></div>
-      </div>
+      <div class="panel"><div class="panel-title">Выставить героя</div><div id="marketSellBox"></div></div>
     </div>
   </div>
 
@@ -335,32 +344,48 @@
     <div class="sub-content" id="sub-addFriend">
       <div class="panel">
         <div class="panel-title">Добавить друга</div>
-        <div class="friend-input">
-          <input id="friendNickInput" placeholder="Ник друга" maxlength="20">
-          <button id="addFriendBtn">Добавить</button>
-        </div>
+        <div class="friend-input"><input id="friendNickInput" placeholder="Ник друга" maxlength="20"><button id="addFriendBtn">Добавить</button></div>
       </div>
     </div>
     <div class="sub-content" id="sub-chat">
       <div class="panel">
         <div class="panel-title">💬 Общий чат</div>
         <div class="chat-box" id="chatBox"></div>
-        <div class="friend-input">
-          <input id="chatInput" placeholder="Сообщение..." maxlength="200">
-          <button id="chatSendBtn">Отправить</button>
-        </div>
+        <div class="friend-input"><input id="chatInput" placeholder="Сообщение..." maxlength="200"><button id="chatSendBtn">Отправить</button></div>
       </div>
     </div>
   </div>
 
   <div class="tab-content" id="tab-devlog">
+    <div class="panel"><div class="panel-title">📜 История обновлений</div><div id="devlogBox"></div></div>
+    <div class="panel"><div class="panel-title">🎄 Сезоны</div><div id="seasonsBox"></div></div>
+  </div>
+
+  <div class="tab-content" id="tab-settings">
     <div class="panel">
-      <div class="panel-title">📜 История обновлений</div>
-      <div id="devlogBox"></div>
+      <div class="panel-title">⚙️ Настройки</div>
+      <div class="settings-row"><span>📶 Счётчик пинга</span><input type="checkbox" id="setPing" checked></div>
+      <div class="settings-row"><span>👥 Мультиплеер</span><input type="checkbox" id="setMultiplayer" checked></div>
+      <div class="settings-row"><span>📊 Показать FPS</span><input type="checkbox" id="setFps" checked></div>
+      <div class="settings-row"><span>⏱ Ограничение FPS</span>
+        <select id="setFpsLimit"><option value="0">Без лимита</option><option value="30">30</option><option value="60" selected>60</option><option value="120">120</option></select>
+      </div>
+      <div class="settings-row"><span>🎨 Качество эффектов</span>
+        <select id="setEffectsQuality"><option value="low">Низкое</option><option value="medium" selected>Среднее</option><option value="high">Высокое</option></select>
+      </div>
+      <div id="pingDisplay" style="text-align:center; font-size:12px; color:#a0ffa0; margin-top:6px;"></div>
     </div>
+
     <div class="panel">
-      <div class="panel-title">🎄 Сезоны</div>
-      <div id="seasonsBox"></div>
+      <div class="panel-title">🆘 Чат поддержки</div>
+      <div class="friend-input"><input id="supportTitle" placeholder="Тема" maxlength="50"><input id="supportText" placeholder="Сообщение..." maxlength="500"><button id="supportSendBtn">Отправить</button></div>
+      <div id="supportTicketsBox"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">💡 Предложения по улучшению</div>
+      <div class="friend-input"><input id="suggestTitle" placeholder="Тема" maxlength="50"><input id="suggestText" placeholder="Что добавить?" maxlength="500"><button id="suggestSendBtn">Отправить</button></div>
+      <div id="suggestTicketsBox"></div>
     </div>
   </div>
 
@@ -370,23 +395,41 @@
       <p style="text-align:center; font-size:14px;">Ник: <b id="profNick"></b></p>
       <p style="text-align:center; font-size:14px;">🐾 <b id="profPaws"></b> · 🪙 <b id="profCoins"></b> · 🎄 <b id="profCones"></b></p>
     </div>
-    <div class="panel">
-      <div class="panel-title">🏆 Таблица лидеров</div>
-      <div id="leaderboardBox"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-title">👑 Наши великие админы</div>
-      <div id="adminsBox"></div>
-    </div>
+    <div class="panel"><div class="panel-title">🏆 Таблица лидеров</div><div id="leaderboardBox"></div></div>
+    <div class="panel"><div class="panel-title">👑 Наши великие админы</div><div id="adminsBox"></div></div>
   </div>
 
   <div class="tab-content" id="tab-play">
     <div class="play-modes">
       <button class="play-mode-btn single" id="playSingle">🎮 Одиночная арена</button>
       <button class="play-mode-btn ny" id="playNY">🎄 Новогодний режим (шишки!)</button>
+      <button class="play-mode-btn multi" id="playMulti">👥 Мультиплеер (Лобби)</button>
+    </div>
+
+    <div id="lobbySection" style="display:none; width:100%; max-width:500px; margin-top:12px;">
+      <div class="lobby-box" id="lobbyInfo">
+        <h3 style="color:#80c0ff; margin-bottom:8px;">Лобби</h3>
+        <div id="lobbyCodeDisplay" style="font-size:14px; margin-bottom:8px;"></div>
+        <div id="lobbyPlayers"></div>
+        <div style="margin-top:8px;">
+          <select id="lobbyModeSelect" style="width:100%; padding:8px; border-radius:8px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
+            <option value="single">Обычный режим</option>
+            <option value="newyear">Новогодний режим</option>
+          </select>
+          <p style="font-size:11px; color:#aaa; margin-top:4px;">Только лидер выбирает режим</p>
+        </div>
+        <div class="lobby-chat" id="lobbyChat"></div>
+        <div class="friend-input"><input id="lobbyChatInput" placeholder="Чат лобби..."><button id="lobbyChatSend">Отправить</button></div>
+        <button class="bp-btn free" id="lobbyReadyBtn" style="width:100%; padding:10px; margin-top:6px;">Я готов</button>
+        <button class="bp-btn paid" id="lobbyStartBtn" style="width:100%; padding:10px; margin-top:6px; display:none;">🚀 Старт (лидер)</button>
+        <button class="bp-btn red" id="lobbyLeaveBtn" style="width:100%; padding:10px; margin-top:6px; background:#b04040;">Выйти из лобби</button>
+      </div>
+    </div>
+    <div id="lobbyJoinSection" style="width:100%; max-width:500px; margin-top:8px;">
+      <div class="friend-input"><input id="lobbyJoinCode" placeholder="Код лобби"><button id="lobbyJoinBtn">Войти</button></div>
+      <button class="bp-btn free" id="lobbyCreateBtn" style="width:100%; padding:10px;">Создать новое лобби</button>
     </div>
   </div>
-
 </div>
 
 <div id="rouletteOverlay">
@@ -400,15 +443,16 @@
 
 <button id="adminBtn">👑 Панель Власти</button>
 <button id="notifBtn">🔔</button>
-
 <div id="notifPanel">
   <h2 style="color:#80c0ff;">🔔 Уведомления</h2>
   <div id="notifList" style="width:100%; max-width:500px;"></div>
   <button id="notifClose" style="width:100%; max-width:300px; padding:10px; border:none; border-radius:10px; background:#333; color:#ccc; cursor:pointer;">Закрыть</button>
 </div>
 
+<div id="fpsHud">FPS: -- · Ping: -- ms</div>
+
 <div id="adminPanel">
-  <div style="width:100%; max-width:800px; display:flex; justify-content:space-between; align-items:center;">
+  <div style="width:100%; max-width:860px; display:flex; justify-content:space-between; align-items:center;">
     <h2>👑 Панель Власти</h2>
     <button id="adminClose" style="width:auto; padding:6px 14px; background:#333; color:#ccc; border:none; border-radius:8px; cursor:pointer;">✕</button>
   </div>
@@ -417,6 +461,8 @@
     <div class="sub-tab active" data-atab="players">👥 Игроки</div>
     <div class="sub-tab" data-atab="give">🎁 Выдача</div>
     <div class="sub-tab" data-atab="world">⚙️ Мир</div>
+    <div class="sub-tab" data-atab="support">🆘 Поддержка</div>
+    <div class="sub-tab" data-atab="suggestions">💡 Предложения</div>
     <div class="sub-tab" data-atab="log">🛡 Лог</div>
     <div class="sub-tab" data-atab="devlog">📜 Девблог</div>
     <div class="sub-tab" data-atab="images">🖼 Фото</div>
@@ -426,7 +472,7 @@
   <div class="admin-tab-content active" id="atab-players">
     <input id="adminSearch" placeholder="Поиск по нику..." style="max-width:400px;">
     <button class="adm-btn-blue" id="refreshPlayersBtn" style="max-width:400px;">🔄 Обновить список</button>
-    <div id="allPlayersBox" style="width:100%; max-width:800px; max-height:360px; overflow-y:auto; margin-top:8px;"></div>
+    <div id="allPlayersBox" style="width:100%; max-width:860px; max-height:360px; overflow-y:auto; margin-top:8px;"></div>
   </div>
 
   <div class="admin-tab-content" id="atab-give">
@@ -443,43 +489,44 @@
       <option value="common">Common</option><option value="rare">Rare</option>
       <option value="epic">Epic</option><option value="mythic">Mythic</option>
       <option value="legendary">Legendary</option><option value="mega">Mega</option>
-      <option value="godly">Godly</option><option value="exclusive">Exclusive</option>
+      <option value="godly">Godly (2 слота)</option><option value="exclusive">Exclusive</option>
     </select>
     <select id="giveHeroIndex" style="max-width:400px;"><option value="0">#1</option><option value="1">#2</option></select>
     <button class="adm-btn-green" id="giveHeroBtn" style="max-width:400px;">Выдать героя</button>
   </div>
 
   <div class="admin-tab-content" id="atab-world">
-    <p style="font-size:13px; color:#aaa;">Глобальные множители (1 = обычный дроп)</p>
+    <p style="font-size:13px; color:#aaa;">Глобальные множители</p>
     <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:500px;">
-      <div style="flex:1; min-width:120px; text-align:center;">
-        <label style="font-size:11px; color:#ffd070;">🐾 Лапки</label>
-        <input id="worldPawsMult" type="number" step="0.1" value="1" style="width:100%;">
-      </div>
-      <div style="flex:1; min-width:120px; text-align:center;">
-        <label style="font-size:11px; color:#ffe070;">🪙 Монеты</label>
-        <input id="worldCoinsMult" type="number" step="0.1" value="1" style="width:100%;">
-      </div>
-      <div style="flex:1; min-width:120px; text-align:center;">
-        <label style="font-size:11px; color:#80c0ff;">🎫 XP БП</label>
-        <input id="worldXpMult" type="number" step="0.1" value="1" style="width:100%;">
-      </div>
+      <div style="flex:1; min-width:120px; text-align:center;"><label style="font-size:11px; color:#ffd070;">🐾 Лапки</label><input id="worldPawsMult" type="number" step="0.1" value="1" style="width:100%;"></div>
+      <div style="flex:1; min-width:120px; text-align:center;"><label style="font-size:11px; color:#ffe070;">🪙 Монеты</label><input id="worldCoinsMult" type="number" step="0.1" value="1" style="width:100%;"></div>
+      <div style="flex:1; min-width:120px; text-align:center;"><label style="font-size:11px; color:#80c0ff;">🎫 XP БП</label><input id="worldXpMult" type="number" step="0.1" value="1" style="width:100%;"></div>
     </div>
-    <label style="font-size:13px; margin-top:8px;">
-      <input id="worldEventActive" type="checkbox" style="width:auto; margin-right:6px;"> Ивент активен
-    </label>
+    <label style="font-size:13px; margin-top:8px;"><input id="worldEventActive" type="checkbox" style="width:auto; margin-right:6px;"> Ивент активен</label>
     <input id="worldAnnouncement" placeholder="Глобальное объявление" maxlength="300" style="max-width:400px;">
     <button class="adm-btn-blue" id="saveWorldBtn" style="max-width:400px;">💾 Сохранить мир</button>
     <button class="adm-btn-red" id="clearMarketBtn" style="max-width:400px;">🗑 Очистить рынок</button>
   </div>
 
+  <div class="admin-tab-content" id="atab-support">
+    <h3 style="color:#80c0ff;">🆘 Тикеты поддержки</h3>
+    <div id="supportAdminList" style="width:100%; max-width:860px; max-height:300px; overflow-y:auto;"></div>
+    <div id="supportAdminChat" style="width:100%; max-width:600px; margin-top:10px;"></div>
+  </div>
+
+  <div class="admin-tab-content" id="atab-suggestions">
+    <h3 style="color:#80c0ff;">💡 Предложения</h3>
+    <div id="suggestionAdminList" style="width:100%; max-width:860px; max-height:300px; overflow-y:auto;"></div>
+    <div id="suggestionAdminChat" style="width:100%; max-width:600px; margin-top:10px;"></div>
+  </div>
+
   <div class="admin-tab-content" id="atab-log">
     <button class="adm-btn-blue" id="loadLogBtn" style="max-width:400px;">🔄 Обновить лог</button>
-    <div id="adminLogBox" style="width:100%; max-width:800px; max-height:400px; overflow-y:auto; font-size:12px;"></div>
+    <div id="adminLogBox" style="width:100%; max-width:860px; max-height:400px; overflow-y:auto; font-size:12px;"></div>
   </div>
 
   <div class="admin-tab-content" id="atab-devlog">
-    <input id="devlogVersion" placeholder="Версия (например 3.1)" style="max-width:400px;">
+    <input id="devlogVersion" placeholder="Версия (например 4.1)" style="max-width:400px;">
     <input id="devlogTitle" placeholder="Название обновления" style="max-width:400px;">
     <textarea id="devlogChanges" placeholder="Что нового" rows="3" style="max-width:400px;"></textarea>
     <button class="adm-btn-blue" id="addDevlogBtn" style="max-width:400px;">📜 Опубликовать</button>
@@ -491,7 +538,7 @@
       <option value="common">Common</option><option value="rare">Rare</option>
       <option value="epic">Epic</option><option value="mythic">Mythic</option>
       <option value="legendary">Legendary</option><option value="mega">Mega</option>
-      <option value="godly">Godly</option><option value="exclusive">Exclusive</option>
+      <option value="godly">Godly (2 слота)</option><option value="exclusive">Exclusive</option>
     </select>
     <select id="imgIndex" style="max-width:400px;"><option value="0">#1</option><option value="1">#2</option></select>
     <input type="file" id="imgFile" accept="image/*" style="max-width:400px;">
@@ -520,11 +567,12 @@
   <div class="ability-btn" id="abUlt">💥<small>Ульта</small></div>
 </div>
 
-<script>
-// ⚠️ BASE64 СТРОКИ
+<script>// ============================================================
+//  BASE64 (замени '' на data:image/...)
+// ============================================================
 const HERO_IMGS = {
   common: ['', ''], rare: ['', ''], epic: ['', ''], mythic: ['', ''],
-  legendary: [''], mega: [''], godly: [''], exclusive: ['']
+  legendary: [''], mega: [''], godly: ['', ''], exclusive: ['']
 };
 const ENEMY_IMGS = {
   common: '', rare: '', epic: '', mythic: '', legendary: '', mega: '', godly: '', exclusive: ''
@@ -585,6 +633,20 @@ let bonusDamageMultiplier = 1;
 let customImages = {};
 let worldData = { multiplierPaws: 1, multiplierCoins: 1, multiplierXp: 1, eventActive: false, announcement: '', currentSeason: 1 };
 let marketLotsCache = [];
+
+// настройки
+let settings = {
+  showPing: true,
+  multiplayer: true,
+  showFps: true,
+  fpsLimit: 60,
+  effectsQuality: 'medium'
+};
+try {
+  const s = JSON.parse(localStorage.getItem('paw_settings') || '{}');
+  settings = { ...settings, ...s };
+} catch (e) {}
+function saveSettings() { try { localStorage.setItem('paw_settings', JSON.stringify(settings)); } catch (e) {} }
 
 async function api(path, body) {
   const res = await fetch(path, {
@@ -665,6 +727,7 @@ async function showMenu() {
   renderMenu();
   loadNotifications();
   setInterval(loadNotifications, 5000);
+  startPingTimer();
 }
 async function register() {
   const nick = $('authNick').value.trim(), pass = $('authPass').value;
@@ -862,6 +925,7 @@ document.querySelectorAll('.top-tab').forEach(tab => {
     if (tab.dataset.tab === 'profile') { loadLeaderboard(); loadAdmins(); }
     if (tab.dataset.tab === 'devlog') { loadDevlog(); loadSeasons(); }
     if (tab.dataset.tab === 'upgrades') renderUpgrades();
+    if (tab.dataset.tab === 'settings') renderSettings();
   });
 });
 document.querySelectorAll('.sub-tab').forEach(sub => {
@@ -953,7 +1017,7 @@ $('buyTree').addEventListener('click', () => { if (paws < 50) return; paws -= 50
 $('buyRocket').addEventListener('click', () => { if (paws < 100) return; paws -= 100; bonusDamageMultiplier *= 2.0; saveUser(); renderMenu(); showToast('🚀 Ракета: +100% урон на 1 бой!'); });
 
 // ============================================================
-//  АУКЦИОН (как в Standoff 2)
+//  АУКЦИОН
 // ============================================================
 async function loadMarket() {
   try {
@@ -968,19 +1032,14 @@ async function loadMarket() {
       const bidInfo = lot.bid > 0 ? `Текущая ставка: <b>${lot.bid} 🐾</b> (${lot.bidder})` : 'Ставок нет';
       row.innerHTML = `
         <div style="display:flex; justify-content:space-between;">
-          <span style="color:${RARITY[lot.hero.rarity].color}; font-weight:bold;">
-            ${RARITY[lot.hero.rarity].name}${cnt>1?' #'+(lot.hero.index+1):''}
-          </span>
+          <span style="color:${RARITY[lot.hero.rarity].color}; font-weight:bold;">${RARITY[lot.hero.rarity].name}${cnt>1?' #'+(lot.hero.index+1):''}</span>
           <span style="font-size:11px; color:#aaa;">Продавец: ${lot.seller}</span>
         </div>
-        <div style="font-size:12px; color:#ffd070;">
-          Старт: ${lot.startPrice} 🐾 · Заказ: ${lot.maxPrice} 🐾
-        </div>
+        <div style="font-size:12px; color:#ffd070;">Старт: ${lot.startPrice} 🐾 · Заказ: ${lot.maxPrice} 🐾</div>
         <div style="font-size:12px; color:#ff9090;">${bidInfo}</div>
         <div style="font-size:11px; color:#aaa;">Комиссия: ${lot.commission} 🐾</div>
         <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">
-          <input type="number" placeholder="Ставка" value="${lot.bid > 0 ? lot.bid + Math.ceil(lot.bid * 0.05) : lot.startPrice}"
-                 data-bid-input="${lot.id}" style="flex:1; min-width:80px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
+          <input type="number" placeholder="Ставка" value="${lot.bid > 0 ? lot.bid + Math.ceil(lot.bid * 0.05) : lot.startPrice}" data-bid-input="${lot.id}" style="flex:1; min-width:80px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
           <button class="bp-btn free" data-bid-btn="${lot.id}">Ставка</button>
           <button class="bp-btn paid" data-buyout-btn="${lot.id}">Выкупить за ${lot.maxPrice}</button>
         </div>
@@ -991,38 +1050,31 @@ async function loadMarket() {
         try {
           const d2 = await api('/api/market/bid', { nick: currentNick, lotId: lot.id, amount });
           if (d2.user) applyUser(d2.user);
-          renderMenu(); loadMarket();
-          showToast('Ставка принята!');
+          renderMenu(); loadMarket(); showToast('Ставка принята!');
         } catch (e) { showToast(e.message); }
       });
       row.querySelector(`[data-buyout-btn="${lot.id}"]`).addEventListener('click', async () => {
         try {
           const d2 = await api('/api/market/buyout', { nick: currentNick, lotId: lot.id });
           if (d2.user) applyUser(d2.user);
-          renderMenu(); loadMarket();
-          showToast('Выкуплено!');
+          renderMenu(); loadMarket(); showToast('Выкуплено!');
         } catch (e) { showToast(e.message); }
       });
       box.appendChild(row);
     });
 
     const sell = $('marketSellBox'); sell.innerHTML = '';
-    if (ownedHeroes.length === 0) sell.innerHTML = `<p style="font-size:12px;color:#888;text-align:center;">Нет героев для продажи</p>`;
+    if (ownedHeroes.length === 0) sell.innerHTML = `<p style="font-size:12px;color:#888;text-align:center;">Нет героев</p>`;
     ownedHeroes.forEach(h => {
       const row = document.createElement('div'); row.className = 'market-row';
       row.style.flexDirection = 'column'; row.style.alignItems = 'stretch'; row.style.gap = '4px';
       const cnt = HERO_IMGS[h.rarity].length;
       const minPrice = h.rarity === 'exclusive' ? 5000 : 1;
       row.innerHTML = `
-        <div style="color:${RARITY[h.rarity].color}; font-weight:bold;">
-          ${RARITY[h.rarity].name}${cnt>1?' #'+(h.index+1):''}
-          ${h.rarity === 'exclusive' ? '<span style="color:#ffd070;">(от 5000 🐾)</span>' : ''}
-        </div>
+        <div style="color:${RARITY[h.rarity].color}; font-weight:bold;">${RARITY[h.rarity].name}${cnt>1?' #'+(h.index+1):''} ${h.rarity === 'exclusive' ? '<span style="color:#ffd070;">(от 5000 🐾)</span>' : ''}</div>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <input type="number" placeholder="Старт" value="${minPrice}" min="${minPrice}" data-sell-start="${h.rarity}-${h.index}"
-                 style="flex:1; min-width:70px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
-          <input type="number" placeholder="Заказ" value="${minPrice * 2}" min="${minPrice * 2}" data-sell-max="${h.rarity}-${h.index}"
-                 style="flex:1; min-width:70px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
+          <input type="number" placeholder="Старт" value="${minPrice}" min="${minPrice}" data-sell-start="${h.rarity}-${h.index}" style="flex:1; min-width:70px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
+          <input type="number" placeholder="Заказ" value="${minPrice * 2}" min="${minPrice * 2}" data-sell-max="${h.rarity}-${h.index}" style="flex:1; min-width:70px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
           <button class="bp-btn paid" data-sell-btn="${h.rarity}-${h.index}">Выставить</button>
         </div>
       `;
@@ -1033,13 +1085,12 @@ async function loadMarket() {
           await api('/api/market/sell', { nick: currentNick, hero: h, startPrice: startP, maxPrice: maxP });
           const idx = ownedHeroes.findIndex(x => x.rarity === h.rarity && x.index === h.index);
           if (idx !== -1) ownedHeroes.splice(idx, 1);
-          await saveUser(); renderMenu(); loadMarket();
-          showToast('Лот выставлен!');
+          await saveUser(); renderMenu(); loadMarket(); showToast('Лот выставлен!');
         } catch (e) { showToast(e.message); }
       });
       sell.appendChild(row);
     });
-  } catch (e) { console.warn(e); }
+  } catch (e) {}
 }
 
 // ============================================================
@@ -1143,11 +1194,7 @@ async function loadDevlog() {
     (d.devlog || []).forEach(entry => {
       const row = document.createElement('div'); row.className = 'devlog-row';
       const date = new Date(entry.date).toLocaleDateString('ru-RU');
-      row.innerHTML = `
-        <span class="ver">v${entry.version} — ${entry.title}</span>
-        <span class="title">${date} · ${entry.author}</span>
-        <span class="changes">${entry.changes}</span>
-      `;
+      row.innerHTML = `<span class="ver">v${entry.version} — ${entry.title}</span><span class="title">${date} · ${entry.author}</span><span class="changes">${entry.changes}</span>`;
       box.appendChild(row);
     });
   } catch (e) {}
@@ -1158,8 +1205,7 @@ async function loadSeasons() {
     const box = $('seasonsBox'); box.innerHTML = '';
     (d.seasons || []).forEach(s => {
       const row = document.createElement('div');
-      row.style.cssText = `background:rgba(30,40,70,0.6);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:13px;` +
-        (s.number === d.current ? 'border:2px solid #ffd070;' : '');
+      row.style.cssText = `background:rgba(30,40,70,0.6);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:13px;` + (s.number === d.current ? 'border:2px solid #ffd070;' : '');
       row.innerHTML = `<span style="color:#ffd070;">Сезон ${s.number}:</span> <b>${s.name}</b>` + (s.number === d.current ? ' <span style="color:#50ff80;">(текущий)</span>' : '');
       box.appendChild(row);
     });
@@ -1167,25 +1213,228 @@ async function loadSeasons() {
 }
 
 // ============================================================
+//  НАСТРОЙКИ / ПИНГ / FPS
+// ============================================================
+function renderSettings() {
+  $('setPing').checked = settings.showPing;
+  $('setMultiplayer').checked = settings.multiplayer;
+  $('setFps').checked = settings.showFps;
+  $('setFpsLimit').value = settings.fpsLimit;
+  $('setEffectsQuality').value = settings.effectsQuality;
+  $('fpsHud').classList.toggle('show', settings.showFps || settings.showPing);
+}
+$('setPing').addEventListener('change', e => { settings.showPing = e.target.checked; saveSettings(); });
+$('setMultiplayer').addEventListener('change', e => { settings.multiplayer = e.target.checked; saveSettings(); });
+$('setFps').addEventListener('change', e => { settings.showFps = e.target.checked; saveSettings(); });
+$('setFpsLimit').addEventListener('change', e => { settings.fpsLimit = parseInt(e.target.value, 10); saveSettings(); });
+$('setEffectsQuality').addEventListener('change', e => { settings.effectsQuality = e.target.value; saveSettings(); });
+
+let currentPing = 0;
+async function pingServer() {
+  try {
+    const start = performance.now();
+    await fetch('/api/ping');
+    currentPing = Math.round(performance.now() - start);
+  } catch (e) { currentPing = 0; }
+}
+function startPingTimer() {
+  pingServer();
+  setInterval(pingServer, 5000);
+  setInterval(() => { $('pingDisplay').textContent = `📶 Пинг: ${currentPing} мс`; }, 1000);
+}
+
+// ============================================================
+//  ТИКЕТЫ ПОДДЕРЖКИ И ПРЕДЛОЖЕНИЙ (игрок)
+// ============================================================
+async function loadSupportTickets() {
+  if (!currentNick) return;
+  try {
+    const d = await api('/api/support/my/' + encodeURIComponent(currentNick));
+    const box = $('supportTicketsBox'); box.innerHTML = '';
+    (d.tickets || []).forEach(t => {
+      const row = document.createElement('div');
+      row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px;';
+      const lastMsg = t.messages[t.messages.length - 1];
+      row.innerHTML = `
+        <div style="color:#ffd070; font-weight:bold;">${t.title} (${t.id})</div>
+        <div style="color:#ccc;">${lastMsg ? lastMsg.text.slice(0, 100) : ''}</div>
+      `;
+      box.appendChild(row);
+    });
+  } catch (e) {}
+}
+async function loadSuggestTickets() {
+  if (!currentNick) return;
+  try {
+    const d = await api('/api/suggestion/my/' + encodeURIComponent(currentNick));
+    const box = $('suggestTicketsBox'); box.innerHTML = '';
+    (d.tickets || []).forEach(t => {
+      const row = document.createElement('div');
+      row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px;';
+      const lastMsg = t.messages[t.messages.length - 1];
+      row.innerHTML = `<div style="color:#ffd070; font-weight:bold;">${t.title} (${t.id})</div><div style="color:#ccc;">${lastMsg ? lastMsg.text.slice(0, 100) : ''}</div>`;
+      box.appendChild(row);
+    });
+  } catch (e) {}
+}
+$('supportSendBtn').addEventListener('click', async () => {
+  const title = $('supportTitle').value.trim(), text = $('supportText').value.trim();
+  if (!text) return;
+  try {
+    await api('/api/support/create', { nick: currentNick, title, text });
+    $('supportTitle').value = ''; $('supportText').value = '';
+    loadSupportTickets(); showToast('Тикет создан!');
+  } catch (e) { showToast(e.message); }
+});
+$('suggestSendBtn').addEventListener('click', async () => {
+  const title = $('suggestTitle').value.trim(), text = $('suggestText').value.trim();
+  if (!text) return;
+  try {
+    await api('/api/suggestion/create', { nick: currentNick, title, text });
+    $('suggestTitle').value = ''; $('suggestText').value = '';
+    loadSuggestTickets(); showToast('Предложение отправлено!');
+  } catch (e) { showToast(e.message); }
+});
+
+// ============================================================
+//  ЛОББИ И МУЛЬТИПЛЕЕР
+// ============================================================
+let currentLobby = null;
+let lobbyPollTimer = null;
+let lobbySyncTimer = null;
+
+async function createLobby() {
+  try {
+    const d = await api('/api/lobby/create', { nick: currentNick });
+    currentLobby = d.lobby;
+    showLobbyUI(true);
+    lobbyPollTimer = setInterval(pollLobby, 2000);
+    lobbySyncTimer = setInterval(syncLobbyPos, 150);
+    showToast('Лобби создано! Код: ' + d.lobby.id);
+  } catch (e) { showToast(e.message); }
+}
+async function joinLobby() {
+  const code = $('lobbyJoinCode').value.trim().toUpperCase();
+  if (!code) return showToast('Введи код');
+  try {
+    const d = await api('/api/lobby/join', { nick: currentNick, id: code });
+    currentLobby = d.lobby;
+    showLobbyUI(true);
+    lobbyPollTimer = setInterval(pollLobby, 2000);
+    lobbySyncTimer = setInterval(syncLobbyPos, 150);
+    showToast('Вошёл в лобби!');
+  } catch (e) { showToast(e.message); }
+}
+async function pollLobby() {
+  if (!currentLobby) return;
+  try {
+    const d = await api('/api/lobby/' + currentLobby.id);
+    currentLobby = d.lobby;
+    renderLobby();
+    if (currentLobby.started && !game.running) {
+      startMultiplayerGame();
+    }
+  } catch (e) {
+    currentLobby = null;
+    stopLobbyTimers();
+    showLobbyUI(false);
+  }
+}
+async function syncLobbyPos() {
+  if (!currentLobby || !game.running || !game.player) return;
+  try {
+    await api('/api/lobby/sync', {
+      nick: currentNick, id: currentLobby.id,
+      x: game.player.x, y: game.player.y, hp: game.player.hp
+    });
+  } catch (e) {}
+}
+function stopLobbyTimers() {
+  if (lobbyPollTimer) clearInterval(lobbyPollTimer);
+  if (lobbySyncTimer) clearInterval(lobbySyncTimer);
+  lobbyPollTimer = null; lobbySyncTimer = null;
+}
+function showLobbyUI(show) {
+  $('lobbySection').style.display = show ? 'block' : 'none';
+  $('lobbyJoinSection').style.display = show ? 'none' : 'block';
+  if (show) renderLobby();
+}
+function renderLobby() {
+  if (!currentLobby) return;
+  const isHost = currentLobby.host === currentNick;
+  $('lobbyCodeDisplay').innerHTML = `Код лобби: <b style="color:#ffd070;font-size:18px;">${currentLobby.id}</b> · Режим: <b>${currentLobby.mode === 'newyear' ? '🎄 Новогодний' : 'Обычный'}</b> (×2 сложность)`;
+  $('lobbyPlayers').innerHTML = currentLobby.players.map(p =>
+    `<div class="lobby-player"><span>${p.nick}${p.nick===currentLobby.host?' 👑':''}</span><span>${p.ready ? '✅ Готов' : '⏳ Не готов'}</span></div>`
+  ).join('');
+  $('lobbyModeSelect').value = currentLobby.mode;
+  $('lobbyModeSelect').disabled = !isHost;
+  $('lobbyChat').innerHTML = currentLobby.chat.map(m =>
+    `<div><b style="color:#ffd070;">${m.nick}:</b> ${m.text}</div>`
+  ).join('');
+  $('lobbyChat').scrollTop = $('lobbyChat').scrollHeight;
+  $('lobbyStartBtn').style.display = isHost ? 'block' : 'none';
+  const me = currentLobby.players.find(p => p.nick === currentNick);
+  $('lobbyReadyBtn').textContent = me?.ready ? 'Я готов ✅' : 'Я готов';
+}
+$('lobbyCreateBtn').addEventListener('click', createLobby);
+$('lobbyJoinBtn').addEventListener('click', joinLobby);
+$('lobbyReadyBtn').addEventListener('click', async () => {
+  if (!currentLobby) return;
+  const me = currentLobby.players.find(p => p.nick === currentNick);
+  try {
+    const d = await api('/api/lobby/ready', { nick: currentNick, id: currentLobby.id, ready: !me?.ready });
+    currentLobby = d.lobby; renderLobby();
+  } catch (e) { showToast(e.message); }
+});
+$('lobbyStartBtn').addEventListener('click', async () => {
+  if (!currentLobby) return;
+  try { await api('/api/lobby/start', { nick: currentNick, id: currentLobby.id }); }
+  catch (e) { showToast(e.message); }
+});
+$('lobbyLeaveBtn').addEventListener('click', async () => {
+  if (!currentLobby) return;
+  try { await api('/api/lobby/leave', { nick: currentNick, id: currentLobby.id }); } catch (e) {}
+  currentLobby = null;
+  stopLobbyTimers();
+  showLobbyUI(false);
+});
+$('lobbyModeSelect').addEventListener('change', async (e) => {
+  if (!currentLobby) return;
+  try { const d = await api('/api/lobby/mode', { nick: currentNick, id: currentLobby.id, mode: e.target.value }); currentLobby = d.lobby; renderLobby(); }
+  catch (e) { showToast(e.message); }
+});
+$('lobbyChatSend').addEventListener('click', async () => {
+  if (!currentLobby) return;
+  const text = $('lobbyChatInput').value.trim(); if (!text) return;
+  try { await api('/api/lobby/chat', { nick: currentNick, id: currentLobby.id, text }); $('lobbyChatInput').value = ''; pollLobby(); }
+  catch (e) { showToast(e.message); }
+});
+
+// ============================================================
 //  ИГРАТЬ
 // ============================================================
 $('playSingle').addEventListener('click', () => startGame('single'));
 $('playNY').addEventListener('click', () => startGame('newyear'));
+$('playMulti').addEventListener('click', () => { $('lobbyJoinSection').style.display = 'block'; });
 
-function startGame(mode) {
+function startGame(mode, multiEnemyRarity) {
   if (!selectedHero) {
     if (ownedHeroes.length > 0) selectedHero = { rarity: ownedHeroes[0].rarity, index: ownedHeroes[0].index };
     else { selectedHero = { rarity: 'common', index: 0 }; ownedHeroes.push({ rarity: 'common', index: 0 }); saveUser(); }
   }
   const allRarities = ['common','rare','epic','mythic','legendary','mega','godly'];
-  const enemyRarity = mode === 'newyear' ? 'godly' : allRarities[Math.floor(Math.random() * allRarities.length)];
+  const enemyRarity = multiEnemyRarity || (mode === 'newyear' ? 'godly' : allRarities[Math.floor(Math.random() * allRarities.length)]);
   $('menu').style.display = 'none';
   $('gameCanvas').classList.add('show');
   $('hint').classList.add('show');
   $('exitBattleBtn').classList.add('show');
   $('abilityBar').classList.add('show');
   $('adminBtn').classList.remove('show');
-  game.start(selectedHero, enemyRarity, mode);
+  game.start(selectedHero, enemyRarity, mode, !!currentLobby);
+}
+function startMultiplayerGame() {
+  const enemyRarity = currentLobby.mode === 'newyear' ? 'godly' : 'epic';
+  startGame(currentLobby.mode, enemyRarity);
 }
 function exitBattle() {
   game.stop();
@@ -1202,7 +1451,7 @@ $('exitBattleBtn').addEventListener('click', exitBattle);
 // ============================================================
 //  АДМИН-ПАНЕЛЬ
 // ============================================================
-$('adminBtn').addEventListener('click', () => { $('adminPanel').classList.add('show'); $('adminBtn').classList.remove('show'); loadAllPlayers(); });
+$('adminBtn').addEventListener('click', () => { $('adminPanel').classList.add('show'); $('adminBtn').classList.remove('show'); loadAllPlayers(); loadAdminSupport(); loadAdminSuggestions(); });
 $('adminClose').addEventListener('click', () => { $('adminPanel').classList.remove('show'); $('adminBtn').classList.toggle('show', currentUser && currentUser.isAdmin); });
 
 document.querySelectorAll('#adminTabs .sub-tab').forEach(tab => {
@@ -1282,8 +1531,7 @@ $('setBpLevelBtn').addEventListener('click', async () => {
 $('giveHeroBtn').addEventListener('click', async () => {
   const targetNick = $('giveTarget').value.trim(); if (!targetNick) return showToast('Введи ник');
   try {
-    await api('/api/admin/giveHero', { adminNick: currentNick, targetNick,
-      rarity: $('giveHeroRarity').value, index: parseInt($('giveHeroIndex').value) });
+    await api('/api/admin/giveHero', { adminNick: currentNick, targetNick, rarity: $('giveHeroRarity').value, index: parseInt($('giveHeroIndex').value) });
     showToast('Герой выдан!');
   } catch (e) { showToast(e.message); }
 });
@@ -1401,6 +1649,96 @@ $('adminResetProgress').addEventListener('click', async () => {
 });
 
 // ============================================================
+//  АДМИН: ТИКЕТЫ ПОДДЕРЖКИ И ПРЕДЛОЖЕНИЙ
+// ============================================================
+let adminSupportTickets = [];
+let adminSuggestions = [];
+
+async function loadAdminSupport() {
+  try {
+    const d = await api('/api/admin/support/' + encodeURIComponent(currentNick));
+    adminSupportTickets = d.tickets || [];
+    const list = $('supportAdminList'); list.innerHTML = '';
+    if (!adminSupportTickets.length) list.innerHTML = `<p style="color:#888;font-size:12px;">Нет тикетов</p>`;
+    adminSupportTickets.forEach(t => {
+      const row = document.createElement('div');
+      row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px;margin-bottom:4px;cursor:pointer;font-size:12px;';
+      row.innerHTML = `<b style="color:#ffd070;">${t.id}</b> · ${t.title} · от <b>${t.nick}</b>`;
+      row.addEventListener('click', () => renderAdminSupportChat(t.id));
+      list.appendChild(row);
+    });
+  } catch (e) {}
+}
+function renderAdminSupportChat(id) {
+  const t = adminSupportTickets.find(x => x.id === id);
+  if (!t) return;
+  const box = $('supportAdminChat');
+  box.innerHTML = `<h4 style="color:#ffd070;">Тикет ${t.id} (${t.nick})</h4>`;
+  const msgs = document.createElement('div');
+  msgs.style.cssText = 'background:rgba(15,20,35,0.6);border-radius:8px;padding:8px;max-height:200px;overflow-y:auto;margin-bottom:6px;';
+  t.messages.forEach(m => {
+    const row = document.createElement('div');
+    row.style.cssText = `padding:4px 0;font-size:12px;${m.admin ? 'color:#a0ffa0;' : 'color:#fff;'}`;
+    row.innerHTML = `<b>${m.from}:</b> ${m.text}`;
+    msgs.appendChild(row);
+  });
+  box.appendChild(msgs);
+  const input = document.createElement('input');
+  input.placeholder = 'Ответ...'; input.style.cssText = 'width:100%; padding:6px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;';
+  box.appendChild(input);
+  const btn = document.createElement('button');
+  btn.textContent = 'Ответить'; btn.className = 'adm-btn-blue'; btn.style.cssText = 'width:100%; padding:6px; margin-top:4px;';
+  btn.addEventListener('click', async () => {
+    const text = input.value.trim(); if (!text) return;
+    try { await api('/api/support/reply', { ticketId: t.id, from: currentNick, text, isAdmin: true }); loadAdminSupport(); renderAdminSupportChat(t.id); }
+    catch (e) { showToast(e.message); }
+  });
+  box.appendChild(btn);
+}
+
+async function loadAdminSuggestions() {
+  try {
+    const d = await api('/api/admin/suggestions/' + encodeURIComponent(currentNick));
+    adminSuggestions = d.tickets || [];
+    const list = $('suggestionAdminList'); list.innerHTML = '';
+    if (!adminSuggestions.length) list.innerHTML = `<p style="color:#888;font-size:12px;">Нет предложений</p>`;
+    adminSuggestions.forEach(t => {
+      const row = document.createElement('div');
+      row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px;margin-bottom:4px;cursor:pointer;font-size:12px;';
+      row.innerHTML = `<b style="color:#ffd070;">${t.id}</b> · ${t.title} · от <b>${t.nick}</b>`;
+      row.addEventListener('click', () => renderAdminSuggestionChat(t.id));
+      list.appendChild(row);
+    });
+  } catch (e) {}
+}
+function renderAdminSuggestionChat(id) {
+  const t = adminSuggestions.find(x => x.id === id);
+  if (!t) return;
+  const box = $('suggestionAdminChat');
+  box.innerHTML = `<h4 style="color:#ffd070;">Предложение ${t.id} (${t.nick})</h4>`;
+  const msgs = document.createElement('div');
+  msgs.style.cssText = 'background:rgba(15,20,35,0.6);border-radius:8px;padding:8px;max-height:200px;overflow-y:auto;margin-bottom:6px;';
+  t.messages.forEach(m => {
+    const row = document.createElement('div');
+    row.style.cssText = `padding:4px 0;font-size:12px;${m.admin ? 'color:#a0ffa0;' : 'color:#fff;'}`;
+    row.innerHTML = `<b>${m.from}:</b> ${m.text}`;
+    msgs.appendChild(row);
+  });
+  box.appendChild(msgs);
+  const input = document.createElement('input');
+  input.placeholder = 'Ответ...'; input.style.cssText = 'width:100%; padding:6px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;';
+  box.appendChild(input);
+  const btn = document.createElement('button');
+  btn.textContent = 'Ответить'; btn.className = 'adm-btn-blue'; btn.style.cssText = 'width:100%; padding:6px; margin-top:4px;';
+  btn.addEventListener('click', async () => {
+    const text = input.value.trim(); if (!text) return;
+    try { await api('/api/suggestion/reply', { ticketId: t.id, from: currentNick, text, isAdmin: true }); loadAdminSuggestions(); renderAdminSuggestionChat(t.id); }
+    catch (e) { showToast(e.message); }
+  });
+  box.appendChild(btn);
+}
+
+// ============================================================
 //  ТОСТ
 // ============================================================
 let toastTimeout = null;
@@ -1421,7 +1759,7 @@ function showToast(text) {
 }
 
 // ============================================================
-//  ИГРА (полный экран)
+//  ИГРА (адаптация под экран через contain-масштаб)
 // ============================================================
 const W = 1600, H = 900;
 const canvas = $('gameCanvas');
@@ -1433,7 +1771,8 @@ function resize() {
   const cw = window.innerWidth, ch = window.innerHeight;
   canvas.width = cw * dpr; canvas.height = ch * dpr;
   canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-  scale = Math.max(cw / W, ch / H);
+  // contain — всё влезает, ничего не вылезает
+  scale = Math.min(cw / W, ch / H);
   offsetX = (cw - W * scale) / 2; offsetY = (ch - H * scale) / 2;
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offsetX, dpr * offsetY);
 }
@@ -1504,12 +1843,9 @@ canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
 
 const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
-// ============================================================
-//  КЛАССЫ
-// ============================================================
 class Player {
-  constructor(heroRarity, heroIndex) {
-    this.x = W / 2; this.y = H / 2; this.radius = 34; this.speed = 330;
+  constructor(heroRarity, heroIndex, isMulti) {
+    this.x = isMulti ? 760 : W / 2; this.y = H / 2; this.radius = 34; this.speed = 330;
     const st = HERO_STATS[heroRarity];
     const up = heroUpgrades[`${heroRarity}-${heroIndex}`] || { dmg: 0, speed: 0, shield: 0, ult: 0 };
     this.up = up;
@@ -1539,9 +1875,7 @@ class Player {
     if (this.ultCooldown > 0) return false;
     this.ultCooldown = this.ultMaxCooldown;
     const radius = 260 + this.up.ult * 20;
-    for (const e of enemies) {
-      if (e.alive && dist(this, e) < radius) e.hit(this.dmg * (2 + this.up.ult * 0.3));
-    }
+    for (const e of enemies) { if (e.alive && dist(this, e) < radius) e.hit(this.dmg * (2 + this.up.ult * 0.3)); }
     return true;
   }
   update(dt) {
@@ -1715,10 +2049,12 @@ class Enemy {
     this.hp -= dmg; this.hitFlash = 0.12;
     if (this.hp <= 0) {
       this.alive = false; game.kills++;
-      for (let i = 0; i < 8; i++) {
-        const a = Math.random() * Math.PI * 2, s = 100 + Math.random() * 150;
-        game.particles.push({ x: this.x, y: this.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
-          life: 0.5, maxLife: 0.5, color: '#ff6060', size: 4 + Math.random() * 3 });
+      if (settings.effectsQuality !== 'low') {
+        for (let i = 0; i < (settings.effectsQuality === 'high' ? 10 : 5); i++) {
+          const a = Math.random() * Math.PI * 2, s = 100 + Math.random() * 150;
+          game.particles.push({ x: this.x, y: this.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+            life: 0.5, maxLife: 0.5, color: '#ff6060', size: 4 + Math.random() * 3 });
+        }
       }
       const coinCount = this.type === 'tank' ? 3 : this.type === 'fast' ? 1 : 2;
       for (let i = 0; i < coinCount; i++) game.coins.push(new Coin(this.x, this.y));
@@ -1761,15 +2097,15 @@ class GameController {
     this.enemyCfg = null; this.enemyImg = null;
     this.hitVignette = 0; this.mode = 'single';
     this.inWave = false; this.enemiesToSpawn = 0; this.nextWaveIn = 2;
-    this.rewardGiven = false;
-    this.xpEarned = 0;
-  }
-  start(heroSel, enemyRarity, mode) {
-    this.running = true; this.over = false; this.win = false; this.mode = mode || 'single';
     this.rewardGiven = false; this.xpEarned = 0;
-    this.player = new Player(heroSel.rarity, heroSel.index);
+    this.isMulti = false;
+  }
+  start(heroSel, enemyRarity, mode, isMulti) {
+    this.running = true; this.over = false; this.win = false; this.mode = mode || 'single';
+    this.rewardGiven = false; this.xpEarned = 0; this.isMulti = !!isMulti;
+    this.player = new Player(heroSel.rarity, heroSel.index, this.isMulti);
     this.enemies = []; this.projectiles = []; this.coins = []; this.particles = [];
-    this.kills = 0; this.wave = 0; this.difficulty = 1;
+    this.kills = 0; this.wave = 0; this.difficulty = isMulti ? 2 : 1;   // ×2 сложность в мультиплеере
     this.spawnTimer = 1.5; this.enemyRarity = enemyRarity;
     this.enemyCfg = ENEMY_CONFIG[enemyRarity];
     this.totalWaves = this.mode === 'newyear' ? 5 : this.enemyCfg.waves;
@@ -1825,14 +2161,14 @@ class GameController {
       if (this.nextWaveIn <= 0) {
         this.wave++;
         if (this.wave > this.totalWaves) { this.over = true; this.win = true; this.giveReward(); return; }
-        this.inWave = true; this.enemiesToSpawn = 4 + this.wave * 2; this.spawnTimer = 0;
+        this.inWave = true; this.enemiesToSpawn = (4 + this.wave * 2) * (this.isMulti ? 2 : 1); this.spawnTimer = 0;
       }
     } else {
       if (this.enemiesToSpawn > 0) {
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0) { this.spawnEnemy(); this.enemiesToSpawn--; this.spawnTimer = Math.max(0.25, 0.8 - this.wave * 0.04); }
       } else if (this.enemies.length === 0) {
-        this.inWave = false; this.nextWaveIn = 2.5; this.difficulty = 1 + this.wave * 0.15;
+        this.inWave = false; this.nextWaveIn = 2.5; this.difficulty = (this.isMulti ? 2 : 1) + this.wave * 0.15;
       }
     }
     this.player.update(dt);
@@ -1850,10 +2186,12 @@ class GameController {
           if (!e.alive) continue;
           if (dist(p, e) < p.radius + e.radius - 6) {
             e.hit(p.dmg); p.alive = false;
-            for (let i = 0; i < 4; i++) {
-              const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * 120;
-              this.particles.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
-                life: 0.3, maxLife: 0.3, color: '#ffb060', size: 3 });
+            if (settings.effectsQuality !== 'low') {
+              for (let i = 0; i < 3; i++) {
+                const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * 120;
+                this.particles.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+                  life: 0.3, maxLife: 0.3, color: '#ffb060', size: 3 });
+              }
             }
             break;
           }
@@ -1893,6 +2231,7 @@ class GameController {
       grd.addColorStop(0, 'transparent'); grd.addColorStop(1, `rgba(255, 0, 0, ${alpha})`);
       ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
     }
+    // HUD
     ctx.fillStyle = 'rgba(10, 15, 25, 0.85)'; ctx.fillRect(0, 0, W, 54);
     ctx.fillStyle = '#3a4a6a'; ctx.fillRect(0, 54, W, 2);
     ctx.font = 'bold 17px Arial'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -1913,6 +2252,10 @@ class GameController {
     ctx.fillText(`Врагов: ${this.enemies.length}`, 950, 27);
     ctx.fillStyle = '#a0ffa0'; ctx.font = '16px Arial';
     ctx.fillText(`Ур. БП: ${bp.level}`, 1150, 27);
+    if (this.isMulti) {
+      ctx.fillStyle = '#ffd070'; ctx.font = 'bold 16px Arial';
+      ctx.fillText('👥 МУЛЬТИПЛЕЕР ×2', 1320, 27);
+    }
     if (touchState.moveId !== null) {
       const sx = (touchState.moveStart.x - offsetX) / scale;
       const sy = (touchState.moveStart.y - offsetY) / scale;
@@ -1978,12 +2321,33 @@ function updateAbilityUI() {
 $('abShield').addEventListener('click', () => { if (game.player && game.running && !game.over) { game.player.activateShield(); updateAbilityUI(); } });
 $('abUlt').addEventListener('click', () => { if (game.player && game.running && !game.over) { game.player.activateUlt(game.enemies); updateAbilityUI(); } });
 
+// FPS-цикл с ограничением
 let last = performance.now();
+let lastFpsUpdate = 0;
+let frames = 0;
+let currentFps = 0;
 function loop(now) {
+  const limit = settings.fpsLimit || 0;
+  const minFrame = limit > 0 ? 1000 / limit : 0;
+  if (limit > 0 && now - last < minFrame - 1) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   game.update(dt);
   if (game.running) { game.draw(ctx); updateAbilityUI(); }
+
+  // FPS-счётчик
+  frames++;
+  if (now - lastFpsUpdate >= 1000) {
+    currentFps = frames;
+    frames = 0;
+    lastFpsUpdate = now;
+    if (settings.showFps || settings.showPing) {
+      $('fpsHud').classList.toggle('show', true);
+      $('fpsHud').textContent = `${settings.showFps ? 'FPS: ' + currentFps : ''} ${settings.showPing ? '· Ping: ' + currentPing + ' мс' : ''}`;
+    } else {
+      $('fpsHud').classList.remove('show');
+    }
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
