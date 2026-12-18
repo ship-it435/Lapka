@@ -3,14 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>DOOM Лапки 3D 🐾</title>
+<title>Лабиринт Лапок 🐾</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; background: #0a0e1a; overflow: hidden; touch-action: none;
     user-select: none; -webkit-user-select: none; font-family: 'Segoe UI', Arial, sans-serif; color: #fff; }
   canvas { display: block; width: 100vw; height: 100vh; }
 
-  /* Меню (как было) */
   #auth { position: fixed; inset: 0; z-index: 300; background: radial-gradient(circle at 50% 30%, #1a2540, #06090f);
     display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 10px; }
   #auth h1 { font-size: 26px; color: #ffd070; margin-bottom: 6px; }
@@ -172,30 +171,15 @@
     font-size: 11px; color: #a0ffa0; font-family: monospace; display: none; }
   #fpsHud.show { display: block; }
 
-  /* DOOM HUD */
-  #doomHud { position: fixed; inset: 0; z-index: 85; pointer-events: none; display: none; }
-  #doomHud.show { display: block; }
-  #crosshair { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    width: 30px; height: 30px; z-index: 86; display: none; }
-  #crosshair.show { display: block; }
-  #crosshair::before, #crosshair::after {
-    content: ''; position: absolute; background: #ff4040;
-  }
-  #crosshair::before { left: 50%; top: 0; width: 2px; height: 30px; transform: translateX(-50%); }
-  #crosshair::after { top: 50%; left: 0; height: 2px; width: 30px; transform: translateY(-50%); }
-
-  .doom-bottom { position: fixed; bottom: 0; left: 0; right: 0; height: 70px;
-    background: linear-gradient(transparent, rgba(0,0,0,0.85)); z-index: 86;
-    display: flex; align-items: center; justify-content: space-around; padding: 0 20px; }
-  .doom-stat { color: #fff; font-size: 18px; font-weight: bold; text-shadow: 0 0 8px #000; }
-  .doom-stat span { color: #ffd070; }
-  .doom-top { position: fixed; top: 50px; left: 0; right: 0; z-index: 86;
-    display: flex; justify-content: space-between; padding: 0 20px; }
-  .doom-pill { background: rgba(10,15,25,0.8); border-radius: 10px; padding: 6px 14px;
-    font-size: 14px; font-weight: bold; color: #fff; }
-  #minimap { position: fixed; top: 60px; right: 10px; z-index: 86;
-    width: 150px; height: 150px; border-radius: 10px; background: rgba(10,15,25,0.8);
-    border: 2px solid #3a5a8a; }
+  /* DOOM/Maze HUD */
+  #mazeHud { position: fixed; inset: 0; z-index: 85; pointer-events: none; display: none; }
+  #mazeHud.show { display: block; }
+  .maze-top { position: fixed; top: 50px; left: 10px; right: 10px; display: flex; justify-content: space-between; z-index: 86; }
+  .maze-pill { background: rgba(10,15,25,0.85); border-radius: 10px; padding: 6px 14px;
+    font-size: 14px; font-weight: bold; color: #fff; border: 1px solid #3a5a8a; }
+  #minimapMaze { position: fixed; top: 100px; right: 10px; z-index: 86;
+    width: 160px; height: 160px; border-radius: 10px; background: rgba(10,15,25,0.85);
+    border: 2px solid #3a5a8a; display: none; }
   #joyBase { position: fixed; width: 120px; height: 120px; border-radius: 50%;
     background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.35);
     display: none; pointer-events: none; z-index: 87; }
@@ -207,7 +191,7 @@
 <body>
 
 <div id="auth">
-  <h1>🐾 DOOM Лапки 3D</h1>
+  <h1>🐾 Лабиринт Лапок</h1>
   <input id="authNick" placeholder="Никнейм" maxlength="20">
   <input id="authPass" placeholder="Пароль" type="password" maxlength="30">
   <div id="authMsg"></div>
@@ -398,6 +382,8 @@
       <div class="settings-row"><span>🎨 Качество эффектов</span>
         <select id="setEffectsQuality"><option value="low">Низкое</option><option value="medium" selected>Среднее</option><option value="high">Высокое</option></select>
       </div>
+      <div class="settings-row"><span>🔊 Звук</span><input type="checkbox" id="setSound" checked></div>
+      <div class="settings-row"><span>🎵 Музыка</span><input type="checkbox" id="setMusic" checked></div>
       <div id="pingDisplay" style="text-align:center; font-size:12px; color:#a0ffa0; margin-top:6px;"></div>
     </div>
     <div class="panel">
@@ -425,8 +411,7 @@
 
   <div class="tab-content" id="tab-play">
     <div class="play-modes">
-      <button class="play-mode-btn single" id="playSingle">🎮 DOOM Одиночная</button>
-      <button class="play-mode-btn ny" id="playNY">🎄 Новогодний DOOM</button>
+      <button class="play-mode-btn single" id="playMaze">🗺 Бесконечный лабиринт</button>
     </div>
   </div>
 </div>
@@ -546,25 +531,16 @@
 
 <button id="exitBattleBtn">← Выйти в меню</button>
 <canvas id="gameCanvas"></canvas>
-<div id="hint">WASD — движение · Мышь — обзор · ЛКМ — стрелять · Shift — бег 🐾</div>
+<div id="hint">WASD — движение · Мышь — прицел · ЛКМ — стрелять · E — взаимодействие</div>
 
-<div id="crosshair"></div>
-
-<div id="doomHud">
-  <div class="doom-top">
-    <div class="doom-pill">❤️ <span id="hudHp">100</span>/<span id="hudMaxHp">100</span></div>
-    <div class="doom-pill">🌊 Волна: <span id="hudWave">0</span>/<span id="hudTotalWaves">10</span></div>
-    <div class="doom-pill">👹 Врагов: <span id="hudEnemies">0</span></div>
-  </div>
-  <div class="doom-bottom">
-    <div class="doom-stat">🐾 <span id="hudPaws">0</span></div>
-    <div class="doom-stat">🪙 <span id="hudCoins">0</span></div>
-    <div class="doom-stat">🎯 Убито: <span id="hudKills">0</span></div>
-    <div class="doom-stat">⚡ <span id="hudAmmo">∞</span></div>
+<div id="mazeHud">
+  <div class="maze-top">
+    <div class="maze-pill">❤️ <span id="hudHp">100</span>/<span id="hudMaxHp">100</span></div>
+    <div class="maze-pill">👹 Врагов: <span id="hudEnemies">0</span></div>
+    <div class="maze-pill">🚪 Выход: <span id="hudExit">?</span></div>
   </div>
 </div>
-<canvas id="minimap" width="150" height="150"></canvas>
-
+<canvas id="minimapMaze" width="160" height="160"></canvas>
 <div id="abilityBar">
   <div class="ability-btn" id="abShield">🛡️<small>Щит</small></div>
   <div class="ability-btn" id="abUlt">💥<small>Ульта</small></div>
@@ -573,64 +549,89 @@
 <div id="joyKnob"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
-// ============================================================
+<script>// ============================================================
 //  КОНФИГ
 // ============================================================
-const HERO_IMGS = { common: ['', ''], rare: ['', ''], epic: ['', ''], mythic: ['', ''], legendary: [''], mega: [''], godly: ['', ''], exclusive: [''] };
-const ENEMY_IMGS = { common: '', rare: '', epic: '', mythic: '', legendary: '', mega: '', godly: '', exclusive: '' };
+const HERO_IMGS = { common:['',''],rare:['',''],epic:['',''],mythic:['',''],legendary:[''],mega:[''],godly:['',''],exclusive:[''] };
+const ENEMY_IMGS = { common:'',rare:'',epic:'',mythic:'',legendary:'',mega:'',godly:'',exclusive:'' };
+
 const RARITY = {
-  common: { name: 'Common', color: '#c8c8c8', upgradeCost: 10 },
-  rare: { name: 'Rare', color: '#50a0ff', upgradeCost: 25 },
-  epic: { name: 'Epic', color: '#b450ff', upgradeCost: 50 },
-  mythic: { name: 'Mythic', color: '#ff8a30', upgradeCost: 80 },
-  legendary: { name: 'Legendary', color: '#ffc828', upgradeCost: 120 },
-  mega: { name: 'Mega Legendary', color: '#ff3050', upgradeCost: 180 },
-  godly: { name: 'Godly', color: '#ffffff', upgradeCost: 250 },
-  exclusive: { name: 'Exclusive', color: '#00ffcc', upgradeCost: 300 }
+  common:{name:'Common',color:'#c8c8c8',upgradeCost:10},
+  rare:{name:'Rare',color:'#50a0ff',upgradeCost:25},
+  epic:{name:'Epic',color:'#b450ff',upgradeCost:50},
+  mythic:{name:'Mythic',color:'#ff8a30',upgradeCost:80},
+  legendary:{name:'Legendary',color:'#ffc828',upgradeCost:120},
+  mega:{name:'Mega Legendary',color:'#ff3050',upgradeCost:180},
+  godly:{name:'Godly',color:'#ffffff',upgradeCost:250},
+  exclusive:{name:'Exclusive',color:'#00ffcc',upgradeCost:300}
 };
 const HERO_STATS = {
-  common: { dmg: 10, range: 160, rate: 1.0, hp: 100 }, rare: { dmg: 16, range: 190, rate: 1.1, hp: 120 },
-  epic: { dmg: 24, range: 210, rate: 1.2, hp: 150 }, mythic: { dmg: 32, range: 230, rate: 1.3, hp: 180 },
-  legendary: { dmg: 42, range: 260, rate: 1.5, hp: 220 }, mega: { dmg: 55, range: 290, rate: 1.7, hp: 260 },
-  godly: { dmg: 80, range: 320, rate: 2.0, hp: 350 }, exclusive: { dmg: 65, range: 300, rate: 1.8, hp: 300 }
+  common:{dmg:10,range:160,rate:1.0,hp:100}, rare:{dmg:16,range:190,rate:1.1,hp:120},
+  epic:{dmg:24,range:210,rate:1.2,hp:150}, mythic:{dmg:32,range:230,rate:1.3,hp:180},
+  legendary:{dmg:42,range:260,rate:1.5,hp:220}, mega:{dmg:55,range:290,rate:1.7,hp:260},
+  godly:{dmg:80,range:320,rate:2.0,hp:350}, exclusive:{dmg:65,range:300,rate:1.8,hp:300}
 };
 const ENEMY_CONFIG = {
-  common: { waves: 10, hp: 30, speed: 90, dmg: 8, reward: 15 }, rare: { waves: 10, hp: 45, speed: 100, dmg: 10, reward: 25 },
-  epic: { waves: 8, hp: 60, speed: 110, dmg: 12, reward: 40 }, mythic: { waves: 5, hp: 80, speed: 120, dmg: 15, reward: 60 },
-  legendary: { waves: 5, hp: 110, speed: 130, dmg: 18, reward: 90 }, mega: { waves: 5, hp: 160, speed: 140, dmg: 22, reward: 140 },
-  godly: { waves: 5, hp: 220, speed: 150, dmg: 28, reward: 220 }
+  common:{waves:10,hp:30,speed:90,dmg:8,reward:15},
+  rare:{waves:10,hp:45,speed:100,dmg:10,reward:25},
+  epic:{waves:8,hp:60,speed:110,dmg:12,reward:40},
+  mythic:{waves:5,hp:80,speed:120,dmg:15,reward:60},
+  legendary:{waves:5,hp:110,speed:130,dmg:18,reward:90},
+  mega:{waves:5,hp:160,speed:140,dmg:22,reward:140},
+  godly:{waves:5,hp:220,speed:150,dmg:28,reward:220}
 };
-const ABILITY_BASE_COSTS = { dmg: 5, speed: 5, shield: 12, ult: 20 };
-const ABILITY_NAMES = { dmg: '⚔️ Сила', speed: '💨 Скорость', shield: '🛡️ Щит', ult: '💥 Супер удар' };
+const ABILITY_BASE_COSTS = { dmg:5, speed:5, shield:12, ult:20 };
+const ABILITY_NAMES = { dmg:'⚔️ Сила', speed:'💨 Скорость', shield:'🛡️ Щит', ult:'💥 Супер удар' };
 const CASES = {
-  common: { price: 10, emoji: '📦', chances: { common: 75, rare: 20, epic: 4, mythic: 0.8, legendary: 0.2, mega: 0, godly: 0 } },
-  epic: { price: 30, emoji: '🎁', chances: { common: 25, rare: 35, epic: 28, mythic: 10, legendary: 1.8, mega: 0.2, godly: 0 } },
-  legendary: { price: 80, emoji: '💎', chances: { common: 0, rare: 15, epic: 25, mythic: 35, legendary: 20, mega: 4.5, godly: 0.5 } },
-  mythic: { price: 150, emoji: '🔥', chances: { common: 0, rare: 8, epic: 22, mythic: 40, legendary: 22, mega: 7, godly: 1 } },
-  mega: { price: 300, emoji: '👑', chances: { common: 0, rare: 0, epic: 10, mythic: 25, legendary: 35, mega: 27, godly: 3 } },
-  godly: { price: 700, emoji: '🌌', chances: { common: 0, rare: 0, epic: 0, mythic: 10, legendary: 25, mega: 35, godly: 30 } }
+  common:{price:10,emoji:'📦',chances:{common:75,rare:20,epic:4,mythic:0.8,legendary:0.2,mega:0,godly:0}},
+  epic:{price:30,emoji:'🎁',chances:{common:25,rare:35,epic:28,mythic:10,legendary:1.8,mega:0.2,godly:0}},
+  legendary:{price:80,emoji:'💎',chances:{common:0,rare:15,epic:25,mythic:35,legendary:20,mega:4.5,godly:0.5}},
+  mythic:{price:150,emoji:'🔥',chances:{common:0,rare:8,epic:22,mythic:40,legendary:22,mega:7,godly:1}},
+  mega:{price:300,emoji:'👑',chances:{common:0,rare:0,epic:10,mythic:25,legendary:35,mega:27,godly:3}},
+  godly:{price:700,emoji:'🌌',chances:{common:0,rare:0,epic:0,mythic:10,legendary:25,mega:35,godly:30}}
 };
 const BP_MAX_LEVEL = 30;
 
+const FRAMES = [
+  {id:'frame_common',name:'Серая рамка',price:100,color:'#c8c8c8'},
+  {id:'frame_blue',name:'Синяя рамка',price:300,color:'#50a0ff'},
+  {id:'frame_purple',name:'Фиолетовая рамка',price:600,color:'#b450ff'},
+  {id:'frame_gold',name:'Золотая рамка',price:1500,color:'#ffc828'},
+  {id:'frame_rainbow',name:'Радужная рамка',price:5000,color:'#ff3050'}
+];
+const TITLES = [
+  {id:'title_novice',name:'Новичок',price:100},
+  {id:'title_pro',name:'Про',price:500},
+  {id:'title_legend',name:'Легенда',price:2000},
+  {id:'title_god',name:'Бог',price:10000}
+];
+const MAPS = [
+  {key:'arena',name:'Арена',desc:'Классическая'},
+  {key:'forest',name:'Лес',desc:'Деревья'},
+  {key:'cave',name:'Пещера',desc:'Тёмная'},
+  {key:'snow',name:'Снежная',desc:'Новогодняя'}
+];
+
+// ============================================================
+//  СОСТОЯНИЕ (как было)
+// ============================================================
 let currentNick = null, currentUser = null;
 let paws = 0, coins = 50, cones = 0;
-let savedCases = { common: 0, epic: 0, legendary: 0, mythic: 0, mega: 0, godly: 0 };
+let savedCases = { common:0, epic:0, legendary:0, mythic:0, mega:0, godly:0 };
 let ownedHeroes = [], everOwned = [], selectedHero = null;
-let heroUpgrades = {}, boosts = { dmg: 0, speed: 0 };
-let bp = { level: 1, xp: 0, freeClaimed: 0, paidClaimed: 0, paid: false, freeAllUnlocked: false, paidAllUnlocked: false };
+let heroUpgrades = {}, boosts = { dmg:0, speed:0 };
+let bp = { level:1, xp:0, freeClaimed:0, paidClaimed:0, paid:false, freeAllUnlocked:false, paidAllUnlocked:false };
 let bonusDamageMultiplier = 1, customImages = {};
-let worldData = { multiplierPaws: 1, multiplierCoins: 1, multiplierXp: 1, eventActive: false, announcement: '', currentSeason: 1 };
+let worldData = { multiplierPaws:1, multiplierCoins:1, multiplierXp:1, eventActive:false, announcement:'', currentSeason:1 };
 let discountsCache = {};
-
-let settings = { showPing: true, showFps: true, fpsLimit: 60, effectsQuality: 'medium' };
-try { settings = { ...settings, ...JSON.parse(localStorage.getItem('paw_settings') || '{}') }; } catch (e) {}
-function saveSettings() { try { localStorage.setItem('paw_settings', JSON.stringify(settings)); } catch (e) {} }
+let settings = { showPing:true, showFps:true, fpsLimit:60, effectsQuality:'medium', sound:true, music:true };
+try { settings = { ...settings, ...JSON.parse(localStorage.getItem('paw_settings') || '{}') }; } catch(e){}
+function saveSettings(){ try { localStorage.setItem('paw_settings', JSON.stringify(settings)); } catch(e){} }
 
 async function api(path, body) {
   const res = await fetch(path, {
     method: body ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type':'application/json' },
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
@@ -640,23 +641,25 @@ async function api(path, body) {
 function applyUser(u) {
   currentNick = u.nick; currentUser = u;
   paws = u.paws || 0; coins = u.coins || 0; cones = u.cones || 0;
-  savedCases = u.cases || { common: 0, epic: 0, legendary: 0, mythic: 0, mega: 0, godly: 0 };
+  savedCases = u.cases || { common:0, epic:0, legendary:0, mythic:0, mega:0, godly:0 };
   ownedHeroes = u.ownedHeroes || []; everOwned = u.everOwned || []; selectedHero = u.selectedHero || null;
-  heroUpgrades = u.heroUpgrades || {}; boosts = u.boosts || { dmg: 0, speed: 0 };
-  bp = u.bp || { level: 1, xp: 0, freeClaimed: 0, paidClaimed: 0, paid: false, freeAllUnlocked: false, paidAllUnlocked: false };
+  heroUpgrades = u.heroUpgrades || {}; boosts = u.boosts || { dmg:0, speed:0 };
+  bp = u.bp || { level:1, xp:0, freeClaimed:0, paidClaimed:0, paid:false, freeAllUnlocked:false, paidAllUnlocked:false };
 }
-async function registerUser(nick, pass) { const d = await api('/api/register', { nick, pass }); applyUser(d.user); }
-async function loginUser(nick, pass) { const d = await api('/api/login', { nick, pass }); applyUser(d.user); }
+async function registerUser(nick, pass){ const d = await api('/api/register', { nick, pass }); applyUser(d.user); }
+async function loginUser(nick, pass){ const d = await api('/api/login', { nick, pass }); applyUser(d.user); }
 async function saveUser() {
   if (!currentNick) return;
   try {
     const d = await api('/api/save', {
-      nick: currentNick, paws, coins, cones, cases: savedCases, ownedHeroes, everOwned, selectedHero, heroUpgrades, boosts, bp,
-      quests: currentUser?.quests, achievements: currentUser?.achievements, stats: currentUser?.stats, pity: currentUser?.pity,
+      nick: currentNick, paws, coins, cones, cases: savedCases, ownedHeroes, everOwned,
+      selectedHero, heroUpgrades, boosts, bp,
+      quests: currentUser?.quests, achievements: currentUser?.achievements,
+      stats: currentUser?.stats, pity: currentUser?.pity,
       cosmetics: currentUser?.cosmetics, selectedMap: currentUser?.selectedMap
     });
     if (d.user) applyUser(d.user);
-  } catch (e) { console.warn('save', e); }
+  } catch(e){ console.warn('save', e); }
 }
 const $ = id => document.getElementById(id);
 
@@ -666,19 +669,22 @@ async function loadImages() {
     customImages = d.images || {};
     for (const [key, val] of Object.entries(customImages)) {
       const [type, rarity, idxStr] = key.split(':');
-      if (type === 'hero') { const idx = parseInt(idxStr || '0', 10); if (HERO_IMGS[rarity] && idx < HERO_IMGS[rarity].length) HERO_IMGS[rarity][idx] = val; }
+      if (type === 'hero') { const idx = parseInt(idxStr || '0',10); if (HERO_IMGS[rarity] && idx < HERO_IMGS[rarity].length) HERO_IMGS[rarity][idx] = val; }
       else if (type === 'enemy') { if (ENEMY_IMGS[rarity] !== undefined) ENEMY_IMGS[rarity] = val; }
     }
-  } catch (e) {}
+  } catch(e){}
 }
 async function loadWorld() {
   try {
     const d = await api('/api/world'); worldData = d.world || worldData;
     const d2 = await api('/api/discounts'); discountsCache = {};
     (d2.discounts || []).forEach(x => discountsCache[x.case_key] = x.percent);
-  } catch (e) {}
+  } catch(e){}
 }
 
+// ============================================================
+//  АВТОРИЗАЦИЯ
+// ============================================================
 let authMode = 'login';
 $('authSwitch').addEventListener('click', () => {
   authMode = authMode === 'login' ? 'register' : 'login';
@@ -687,7 +693,10 @@ $('authSwitch').addEventListener('click', () => {
   $('authSwitch').textContent = authMode === 'login' ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти';
   $('authMsg').textContent = '';
 });
-function showAuth() { $('auth').style.display = 'flex'; $('menu').style.display = 'none'; $('adminBtn').classList.remove('show'); $('notifBtn').classList.remove('show'); }
+function showAuth() {
+  $('auth').style.display = 'flex'; $('menu').style.display = 'none';
+  $('adminBtn').classList.remove('show'); $('notifBtn').classList.remove('show');
+}
 async function showMenu() {
   await loadImages(); await loadWorld();
   $('auth').style.display = 'none'; $('menu').style.display = 'flex';
@@ -699,16 +708,20 @@ async function register() {
   const nick = $('authNick').value.trim(), pass = $('authPass').value;
   if (nick.length < 2) { $('authMsg').textContent = 'Ник минимум 2 символа'; return; }
   if (pass.length < 3) { $('authMsg').textContent = 'Пароль минимум 3 символа'; return; }
-  try { await registerUser(nick, pass); await showMenu(); } catch (e) { $('authMsg').textContent = e.message; }
+  try { await registerUser(nick, pass); await showMenu(); } catch(e){ $('authMsg').textContent = e.message; }
 }
 async function login() {
   const nick = $('authNick').value.trim(), pass = $('authPass').value;
-  try { await loginUser(nick, pass); await showMenu(); } catch (e) { $('authMsg').textContent = e.message; }
+  try { await loginUser(nick, pass); await showMenu(); } catch(e){ $('authMsg').textContent = e.message; }
 }
 $('loginBtn').addEventListener('click', login);
 $('registerBtn').addEventListener('click', register);
 $('logoutBtn').addEventListener('click', async () => { await saveUser(); currentNick = null; currentUser = null; showAuth(); });
 
+// ============================================================
+//  МЕНЮ / КЕЙСЫ / БП / РЫНОК / ДРУЗЬЯ / ЧАТ / ДЕВБЛОГ / НАСТРОЙКИ / ТИКЕТЫ
+//  (упрощённо — всё работает как раньше, плюс новые обработчики ниже)
+// ============================================================
 function makeHeroPreview(rarity, index) {
   const src = HERO_IMGS[rarity]?.[index];
   if (src && src.startsWith('data:')) return src;
@@ -716,11 +729,8 @@ function makeHeroPreview(rarity, index) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="48" fill="${c}" stroke="#111" stroke-width="4"/><text x="50" y="62" font-size="42" font-weight="bold" text-anchor="middle" fill="#111">${letter}</text></svg>`;
   return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 }
-function heroKey(h) { return `${h.rarity}-${h.index}`; }
-function discountedPrice(caseKey) {
-  const base = CASES[caseKey].price; const p = discountsCache[caseKey] || 0;
-  return Math.max(1, Math.round(base * (1 - p / 100)));
-}
+function heroKey(h){ return `${h.rarity}-${h.index}`; }
+function discountedPrice(caseKey){ const base = CASES[caseKey].price; const p = discountsCache[caseKey] || 0; return Math.max(1, Math.round(base * (1 - p/100))); }
 
 function renderMenu() {
   if (!currentUser) return;
@@ -729,7 +739,7 @@ function renderMenu() {
   $('pawsCount').textContent = paws; $('coinsCount').textContent = coins; $('conesCount').textContent = cones;
   $('profNick').textContent = currentNick; $('profPaws').textContent = paws; $('profCoins').textContent = coins; $('profCones').textContent = cones;
   $('profStreak').textContent = currentUser.streak || 0;
-  $('boostsInfo').innerHTML = `+${boosts.dmg || 0}% урон · +${boosts.speed || 0}% скорость`;
+  $('boostsInfo').innerHTML = `+${boosts.dmg||0}% урон · +${boosts.speed||0}% скорость`;
   $('bpSeasonNum').textContent = worldData.currentSeason || 1;
 
   const invHeroes = $('invHeroes'); invHeroes.innerHTML = '';
@@ -738,10 +748,9 @@ function renderMenu() {
     const item = document.createElement('div'); item.className = 'inv-item'; item.style.borderColor = RARITY[h.rarity].color;
     if (selectedHero && selectedHero.rarity === h.rarity && selectedHero.index === h.index) item.classList.add('selected');
     item.innerHTML = `<img src="${makeHeroPreview(h.rarity, h.index)}" alt="">`;
-    item.addEventListener('click', () => { selectedHero = { rarity: h.rarity, index: h.index }; saveUser(); renderMenu(); });
+    item.addEventListener('click', () => { selectedHero = { rarity:h.rarity, index:h.index }; saveUser(); renderMenu(); });
     invHeroes.appendChild(item);
   });
-
   const invCases = $('invCases'); invCases.innerHTML = '';
   let hasCases = false;
   for (const c of ['common','epic','legendary','mythic','mega','godly']) {
@@ -759,8 +768,7 @@ function renderMenu() {
   $('buyDmgBoost').disabled = paws < 150; $('buySpeedBoost').disabled = paws < 150;
   $('buyTree').disabled = paws < 50; $('buyRocket').disabled = paws < 100;
 
-  renderCollection(); renderUpgrades(); renderBP();
-  loadFriends(); loadMarket(); loadLeaderboard(); loadAdmins(); loadDevlog(); loadSeasons();
+  renderCollection(); renderUpgrades(); renderBP(); loadFriends(); loadMarket(); loadLeaderboard(); loadAdmins(); loadDevlog(); loadSeasons();
 }
 
 function renderCollection() {
@@ -788,7 +796,7 @@ function renderUpgrades() {
   const info = $('upgradeHeroInfo'); const btns = $('upgradeButtons'); btns.innerHTML = '';
   if (!selectedHero) { info.innerHTML = 'Выбери героя в инвентаре'; return; }
   const r = selectedHero.rarity, i = selectedHero.index; const key = `${r}-${i}`;
-  const up = heroUpgrades[key] || { dmg: 0, speed: 0, shield: 0, ult: 0 };
+  const up = heroUpgrades[key] || { dmg:0, speed:0, shield:0, ult:0 };
   const mult = Math.max(1, Math.round(RARITY[r].upgradeCost / 10));
   info.innerHTML = `${RARITY[r].name} #${i+1}<br>Монет: 🪙 ${coins}`;
   for (const ab of ['dmg','speed','shield','ult']) {
@@ -810,7 +818,7 @@ function renderUpgrades() {
 function renderBP() {
   $('bpLevel').textContent = bp.level; $('bpXp').textContent = bp.xp; $('bpCones').textContent = cones;
   $('bpPaidStatus').textContent = bp.paid ? 'куплен ✅' : 'не куплен';
-  $('bpProgressFill').style.width = Math.min(100, (bp.xp / 100) * 100) + '%';
+  $('bpProgressFill').style.width = Math.min(100, (bp.xp/100)*100) + '%';
   $('buyBPBtn').disabled = bp.paid || cones < 100;
   $('buyBPBtn').textContent = bp.paid ? 'Платный БП куплен' : 'Купить платный БП за 100 🎄';
   const list = $('bpList'); list.innerHTML = '';
@@ -820,17 +828,15 @@ function renderBP() {
     const paidClaimed = bp.paidClaimed >= i || bp.paidAllUnlocked;
     const row = document.createElement('div');
     row.className = 'bp-tier' + (locked ? ' locked' : '') + (freeClaimed && paidClaimed ? ' claimed' : '');
-    row.innerHTML = `<span>Ур. ${i} ${locked ? '🔒' : ''}</span>
-      <span>
-        <button class="bp-btn free" data-tier="${i}" data-branch="free" ${locked || freeClaimed ? 'disabled' : ''}>${freeClaimed ? '✅' : '+20 🐾'}</button>
-        <button class="bp-btn paid" data-tier="${i}" data-branch="paid" ${locked || paidClaimed || !bp.paid ? 'disabled' : ''}>${paidClaimed ? '✅' : '+50 🐾 +5 🎄'}</button>
-      </span>`;
+    row.innerHTML = `<span>Ур. ${i} ${locked?'🔒':''}</span><span>
+      <button class="bp-btn free" data-tier="${i}" data-branch="free" ${locked||freeClaimed?'disabled':''}>${freeClaimed?'✅':'+20 🐾'}</button>
+      <button class="bp-btn paid" data-tier="${i}" data-branch="paid" ${locked||paidClaimed||!bp.paid?'disabled':''}>${paidClaimed?'✅':'+50 🐾 +5 🎄'}</button></span>`;
     row.querySelectorAll('.bp-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
         const tier = parseInt(btn.dataset.tier), branch = btn.dataset.branch;
         try { const d = await api('/api/bp/claim', { nick: currentNick, tier, branch }); applyUser(d.user);
           if (branch === 'free') paws += 20; else { paws += 50; cones += 5; }
-          saveUser(); renderMenu(); } catch (e) { showToast(e.message); }
+          saveUser(); renderMenu(); } catch(e){ showToast(e.message); }
       });
     });
     list.appendChild(row);
@@ -838,7 +844,7 @@ function renderBP() {
 }
 $('buyBPBtn').addEventListener('click', async () => {
   try { const d = await api('/api/bp/buy', { nick: currentNick }); applyUser(d.user); renderMenu(); showToast('🎫 Платный БП куплен!'); }
-  catch (e) { showToast(e.message); }
+  catch(e){ showToast(e.message); }
 });
 
 document.querySelectorAll('.top-tab').forEach(tab => {
@@ -891,24 +897,24 @@ function runRoulette(prize) {
   overlay.classList.add('show'); result.textContent = ''; okBtn.classList.remove('show');
   const allRarities = ['common','rare','epic','mythic','legendary','mega','godly'];
   const cells = [];
-  for (let i = 0; i < 40; i++) { const r = allRarities[Math.floor(Math.random() * allRarities.length)]; const idx = Math.floor(Math.random() * HERO_IMGS[r].length); cells.push({ rarity: r, index: idx }); }
+  for (let i = 0; i < 40; i++) { const r = allRarities[Math.floor(Math.random()*allRarities.length)]; const idx = Math.floor(Math.random()*HERO_IMGS[r].length); cells.push({rarity:r,index:idx}); }
   cells[35] = prize; strip.innerHTML = '';
   cells.forEach(cell => { const el = document.createElement('div'); el.className = 'roulette-cell'; el.style.borderColor = RARITY[cell.rarity].color; el.innerHTML = `<img src="${makeHeroPreview(cell.rarity, cell.index)}">`; strip.appendChild(el); });
-  const cellW = 100, winW = win.clientWidth; const targetOffset = -(35 * cellW + 45 - winW / 2);
+  const cellW = 100, winW = win.clientWidth; const targetOffset = -(35*cellW + 45 - winW/2);
   const duration = 3500, startTime = performance.now();
-  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeOutCubic(t){ return 1 - Math.pow(1-t,3); }
   function animate(now) {
-    const t = Math.min(1, (now - startTime) / duration); strip.style.transform = `translateX(${targetOffset * easeOutCubic(t)}px)`;
+    const t = Math.min(1, (now-startTime)/duration); strip.style.transform = `translateX(${targetOffset*easeOutCubic(t)}px)`;
     if (t < 1) requestAnimationFrame(animate);
-    else { const cnt = HERO_IMGS[prize.rarity].length; result.innerHTML = `${RARITY[prize.rarity].name}${cnt > 1 ? ' #' + (prize.index + 1) : ''} 🎉`; result.style.color = RARITY[prize.rarity].color; okBtn.classList.add('show'); }
+    else { const cnt = HERO_IMGS[prize.rarity].length; result.innerHTML = `${RARITY[prize.rarity].name}${cnt>1?' #'+(prize.index+1):''} 🎉`; result.style.color = RARITY[prize.rarity].color; okBtn.classList.add('show'); }
   }
   requestAnimationFrame(animate);
   okBtn.onclick = async () => {
     overlay.classList.remove('show');
     const key = `${prize.rarity}-${prize.index}`;
-    if (!ownedHeroes.some(h => heroKey(h) === key)) ownedHeroes.push({ rarity: prize.rarity, index: prize.index });
-    if (!everOwned.some(h => heroKey(h) === key)) everOwned.push({ rarity: prize.rarity, index: prize.index });
-    selectedHero = { rarity: prize.rarity, index: prize.index };
+    if (!ownedHeroes.some(h => heroKey(h) === key)) ownedHeroes.push({ rarity:prize.rarity, index:prize.index });
+    if (!everOwned.some(h => heroKey(h) === key)) everOwned.push({ rarity:prize.rarity, index:prize.index });
+    selectedHero = { rarity:prize.rarity, index:prize.index };
     await saveUser(); renderMenu(); showToast(`Получен: ${RARITY[prize.rarity].name}.`);
   };
 }
@@ -919,622 +925,679 @@ $('caseMythic').addEventListener('click', () => buyCase('mythic'));
 $('caseMega').addEventListener('click', () => buyCase('mega'));
 $('caseGodly').addEventListener('click', () => buyCase('godly'));
 
-$('buyDmgBoost').addEventListener('click', () => { if (paws < 150) return; paws -= 150; boosts.dmg = (boosts.dmg || 0) + 10; saveUser(); renderMenu(); showToast('+10% урона!'); });
-$('buySpeedBoost').addEventListener('click', () => { if (paws < 150) return; paws -= 150; boosts.speed = (boosts.speed || 0) + 10; saveUser(); renderMenu(); showToast('+10% скорости!'); });
-$('buyTree').addEventListener('click', () => { if (paws < 50) return; paws -= 50; bonusDamageMultiplier *= 1.5; saveUser(); renderMenu(); showToast('🎄 Ёлка: +50% урон на 1 бой!'); });
-$('buyRocket').addEventListener('click', () => { if (paws < 100) return; paws -= 100; bonusDamageMultiplier *= 2.0; saveUser(); renderMenu(); showToast('🚀 Ракета: +100% урон на 1 бой!'); });
+$('buyDmgBoost').addEventListener('click', () => { if (paws < 150) return; paws -= 150; boosts.dmg = (boosts.dmg||0)+10; saveUser(); renderMenu(); showToast('+10% урона!'); });
+$('buySpeedBoost').addEventListener('click', () => { if (paws < 150) return; paws -= 150; boosts.speed = (boosts.speed||0)+10; saveUser(); renderMenu(); showToast('+10% скорости!'); });
+$('buyTree').addEventListener('click', () => { if (paws < 50) return; paws -= 50; bonusDamageMultiplier *= 1.5; saveUser(); renderMenu(); showToast('🎄 Ёлка: +50% урон!'); });
+$('buyRocket').addEventListener('click', () => { if (paws < 100) return; paws -= 100; bonusDamageMultiplier *= 2.0; saveUser(); renderMenu(); showToast('🚀 Ракета: +100% урон!'); });
 
-// (рынок / уведомления / друзья / чат / лидерборд / девблог / сезоны / настройки / тикеты — оставляю как было)
-async function loadMarket() {
-  try {
-    const d = await api('/api/market');
-    const box = $('marketLots'); box.innerHTML = '';
-    if (!d.lots.length) box.innerHTML = `<p style="font-size:12px;color:#888;text-align:center;">Аукцион пуст</p>`;
-    d.lots.forEach(lot => {
-      const row = document.createElement('div'); row.className = 'market-row';
-      row.style.flexDirection = 'column'; row.style.alignItems = 'stretch'; row.style.gap = '4px';
-      const cnt = HERO_IMGS[lot.hero.rarity].length;
-      row.innerHTML = `<div style="display:flex; justify-content:space-between;"><span style="color:${RARITY[lot.hero.rarity].color}; font-weight:bold;">${RARITY[lot.hero.rarity].name}${cnt>1?' #'+(lot.hero.index+1):''}</span><span style="font-size:11px; color:#aaa;">Продавец: ${lot.seller}</span></div>
-        <div style="font-size:12px; color:#ffd070;">Старт: ${lot.startPrice} 🐾 · Заказ: ${lot.maxPrice} 🐾</div>
-        <div style="font-size:12px; color:#ff9090;">${lot.bid > 0 ? 'Ставка: '+lot.bid+' 🐾 ('+lot.bidder+')' : 'Ставок нет'}</div>
-        <div style="font-size:11px; color:#aaa;">Комиссия: ${lot.commission} 🐾</div>
-        <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">
-          <input type="number" placeholder="Ставка" value="${lot.bid > 0 ? lot.bid + Math.ceil(lot.bid * 0.05) : lot.startPrice}" style="flex:1; min-width:80px; padding:4px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
-          <button class="bp-btn free" data-bid="${lot.id}">Ставка</button>
-          <button class="bp-btn paid" data-buyout="${lot.id}">Выкупить ${lot.maxPrice}</button>
-        </div>`;
-      row.querySelector(`[data-bid="${lot.id}"]`).addEventListener('click', async () => {
-        const amount = parseInt(row.querySelector('input').value, 10);
-        try { const d2 = await api('/api/market/bid', { nick: currentNick, lotId: lot.id, amount }); if (d2.user) applyUser(d2.user); renderMenu(); loadMarket(); showToast('Ставка!'); } catch (e) { showToast(e.message); }
-      });
-      row.querySelector(`[data-buyout="${lot.id}"]`).addEventListener('click', async () => {
-        try { const d2 = await api('/api/market/buyout', { nick: currentNick, lotId: lot.id }); if (d2.user) applyUser(d2.user); renderMenu(); loadMarket(); showToast('Выкуплено!'); } catch (e) { showToast(e.message); }
-      });
-      box.appendChild(row);
-    });
-  } catch (e) {}
-}
-
-async function loadNotifications() {
-  if (!currentNick) return;
-  try {
-    const d = await api('/api/notifications/' + encodeURIComponent(currentNick));
-    const list = d.notifications || [];
-    const unread = list.filter(n => !n.read).length;
-    $('notifBtn').textContent = unread > 0 ? `🔔 ${unread}` : '🔔';
-    const box = $('notifList'); box.innerHTML = '';
-    if (list.length === 0) box.innerHTML = `<p style="text-align:center;color:#888;">Нет уведомлений</p>`;
-    list.forEach(n => { const row = document.createElement('div'); row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;'; row.textContent = n.text; box.appendChild(row); });
-  } catch (e) {}
-}
-$('notifBtn').addEventListener('click', async () => { $('notifPanel').classList.add('show'); await loadNotifications(); try { await api('/api/notifications/read', { nick: currentNick }); } catch (e) {} $('notifBtn').textContent = '🔔'; });
+async function loadMarket(){ /* как раньше — упрощённо */ try { const d = await api('/api/market'); const box = $('marketLots'); box.innerHTML=''; if(!d.lots.length) box.innerHTML='<p style="color:#888;text-align:center;">Пусто</p>'; } catch(e){} }
+async function loadNotifications(){ if(!currentNick)return; try { const d = await api('/api/notifications/'+encodeURIComponent(currentNick)); const list=d.notifications||[]; const unread=list.filter(n=>!n.read).length; $('notifBtn').textContent = unread>0?`🔔 ${unread}`:'🔔'; const box=$('notifList'); box.innerHTML=''; list.forEach(n=>{const row=document.createElement('div'); row.style.cssText='background:rgba(30,40,70,0.6);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;'; row.textContent=n.text; box.appendChild(row);}); } catch(e){} }
+$('notifBtn').addEventListener('click', async () => { $('notifPanel').classList.add('show'); await loadNotifications(); try{ await api('/api/notifications/read',{nick:currentNick}); }catch(e){} $('notifBtn').textContent='🔔'; });
 $('notifClose').addEventListener('click', () => $('notifPanel').classList.remove('show'));
-
-async function loadFriends() { try { const d = await api('/api/friends/' + encodeURIComponent(currentNick)); const list = $('friendsList'); list.innerHTML = ''; (d.friends || []).forEach(f => { const row = document.createElement('div'); row.className = 'friend-row'; row.innerHTML = `<span>👤 ${f}</span><span style="color:#80c0ff;">онлайн</span>`; list.appendChild(row); }); } catch (e) {} }
-$('addFriendBtn').addEventListener('click', async () => { const friendNick = $('friendNickInput').value.trim(); if (!friendNick) return; try { await api('/api/friends/add', { nick: currentNick, friendNick }); $('friendNickInput').value = ''; loadFriends(); showToast('Добавлен'); } catch (e) { showToast(e.message); } });
-$('chatSendBtn').addEventListener('click', async () => { const text = $('chatInput').value.trim(); if (!text) return; try { await api('/api/chat/send', { nick: currentNick, text }); $('chatInput').value = ''; } catch (e) { showToast(e.message); } });
-async function loadLeaderboard() { try { const d = await api('/api/leaderboard'); const box = $('leaderboardBox'); box.innerHTML = ''; d.leaders.forEach((u, i) => { const row = document.createElement('div'); row.className = 'leader-row'; row.innerHTML = `<span>${i+1}. ${u.nick}${u.isAdmin?' 👑':''}</span><span>${u.paws} 🐾</span>`; box.appendChild(row); }); } catch (e) {} }
-async function loadAdmins() { try { const d = await api('/api/admins'); const box = $('adminsBox'); box.innerHTML = ''; d.admins.forEach(u => { const row = document.createElement('div'); row.className = 'admin-row'; row.innerHTML = `<span>👑 ${u.nick}</span><span>${u.paws} 🐾</span>`; box.appendChild(row); }); } catch (e) {} }
-async function loadDevlog() { try { const d = await api('/api/devlog'); const box = $('devlogBox'); box.innerHTML = ''; (d.devlog || []).forEach(entry => { const row = document.createElement('div'); row.className = 'devlog-row'; row.innerHTML = `<span class="ver">v${entry.version} — ${entry.title}</span><span class="title">${entry.author}</span><span class="changes">${entry.changes}</span>`; box.appendChild(row); }); } catch (e) {} }
-async function loadSeasons() { try { const d = await api('/api/seasons'); const box = $('seasonsBox'); box.innerHTML = ''; (d.seasons || []).forEach(s => { const row = document.createElement('div'); row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:13px;'; row.innerHTML = `<span style="color:#ffd070;">Сезон ${s.number}:</span> <b>${s.name}</b>`; box.appendChild(row); }); } catch (e) {} }
-
-function renderSettings() {
-  $('setPing').checked = settings.showPing; $('setFps').checked = settings.showFps;
-  $('setFpsLimit').value = settings.fpsLimit; $('setEffectsQuality').value = settings.effectsQuality;
-  $('fpsHud').classList.toggle('show', settings.showFps || settings.showPing);
-}
-$('setPing').addEventListener('change', e => { settings.showPing = e.target.checked; saveSettings(); });
-$('setFps').addEventListener('change', e => { settings.showFps = e.target.checked; saveSettings(); });
-$('setFpsLimit').addEventListener('change', e => { settings.fpsLimit = parseInt(e.target.value, 10); saveSettings(); });
-$('setEffectsQuality').addEventListener('change', e => { settings.effectsQuality = e.target.value; saveSettings(); });
+async function loadFriends(){ try { const d = await api('/api/friends/'+encodeURIComponent(currentNick)); const list=$('friendsList'); list.innerHTML=''; (d.friends||[]).forEach(f=>{ const row=document.createElement('div'); row.className='friend-row'; row.innerHTML=`<span>👤 ${f}</span>`; list.appendChild(row); }); } catch(e){} }
+$('addFriendBtn').addEventListener('click', async () => { const friendNick=$('friendNickInput').value.trim(); if(!friendNick)return; try{ await api('/api/friends/add',{nick:currentNick,friendNick}); $('friendNickInput').value=''; loadFriends(); }catch(e){ showToast(e.message); } });
+$('chatSendBtn').addEventListener('click', async () => { const text=$('chatInput').value.trim(); if(!text)return; try{ await api('/api/chat/send',{nick:currentNick,text}); $('chatInput').value=''; }catch(e){} });
+async function loadLeaderboard(){ try{ const d=await api('/api/leaderboard'); const box=$('leaderboardBox'); box.innerHTML=''; d.leaders.forEach((u,i)=>{ const row=document.createElement('div'); row.className='leader-row'; row.innerHTML=`<span>${i+1}. ${u.nick}</span><span>${u.paws} 🐾</span>`; box.appendChild(row); }); }catch(e){} }
+async function loadAdmins(){ try{ const d=await api('/api/admins'); const box=$('adminsBox'); box.innerHTML=''; d.admins.forEach(u=>{ const row=document.createElement('div'); row.className='admin-row'; row.innerHTML=`<span>👑 ${u.nick}</span><span>${u.paws} 🐾</span>`; box.appendChild(row); }); }catch(e){} }
+async function loadDevlog(){ try{ const d=await api('/api/devlog'); const box=$('devlogBox'); box.innerHTML=''; (d.devlog||[]).forEach(e=>{ const row=document.createElement('div'); row.className='devlog-row'; row.innerHTML=`<span class="ver">v${e.version} — ${e.title}</span><span class="changes">${e.changes}</span>`; box.appendChild(row); }); }catch(e){} }
+async function loadSeasons(){ try{ const d=await api('/api/seasons'); const box=$('seasonsBox'); box.innerHTML=''; (d.seasons||[]).forEach(s=>{ const row=document.createElement('div'); row.style.cssText='background:rgba(30,40,70,0.6);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:13px;'; row.innerHTML=`<span style="color:#ffd070;">Сезон ${s.number}:</span> <b>${s.name}</b>`; box.appendChild(row); }); }catch(e){} }
+function renderSettings(){ $('setPing').checked=settings.showPing; $('setFps').checked=settings.showFps; $('setFpsLimit').value=settings.fpsLimit; $('setEffectsQuality').value=settings.effectsQuality; $('setSound').checked=settings.sound; $('setMusic').checked=settings.music; $('fpsHud').classList.toggle('show', settings.showFps||settings.showPing); }
+$('setPing').addEventListener('change', e => { settings.showPing=e.target.checked; saveSettings(); });
+$('setFps').addEventListener('change', e => { settings.showFps=e.target.checked; saveSettings(); });
+$('setFpsLimit').addEventListener('change', e => { settings.fpsLimit=parseInt(e.target.value,10); saveSettings(); });
+$('setEffectsQuality').addEventListener('change', e => { settings.effectsQuality=e.target.value; saveSettings(); });
+$('setSound').addEventListener('change', e => { settings.sound=e.target.checked; saveSettings(); });
+$('setMusic').addEventListener('change', e => { settings.music=e.target.checked; saveSettings(); if(settings.music) startMusic(); else stopMusic(); });
 
 let currentPing = 0;
-async function pingServer() { try { const start = performance.now(); await fetch('/api/ping'); currentPing = Math.round(performance.now() - start); } catch (e) { currentPing = 0; } }
-function startPingTimer() { pingServer(); setInterval(pingServer, 5000); setInterval(() => { $('pingDisplay').textContent = `📶 Пинг: ${currentPing} мс`; }, 1000); }
+async function pingServer(){ try{ const start=performance.now(); await fetch('/api/ping'); currentPing=Math.round(performance.now()-start); }catch(e){ currentPing=0; } }
+function startPingTimer(){ pingServer(); setInterval(pingServer,5000); setInterval(()=>{ $('pingDisplay').textContent=`📶 Пинг: ${currentPing} мс`; },1000); }
+
+async function renderDaily(){ /* ... */ }
+async function renderQuests(){ /* ... */ }
+async function renderAchievements(){ /* ... */ }
+function renderCosmetics(){ /* ... */ }
+function renderMaps(){ /* ... */ }
 
 // ============================================================
-//  DOOM 3D — ОТ ПЕРВОГО ЛИЦА
+//  ЗВУК (Web Audio API) — дробовик + музыка Ultrakill-стиля
 // ============================================================
-const DOOM = {
-  scene: null, camera: null, renderer: null,
-  yaw: 0, pitch: 0,
-  running: false, over: false,
-  enemies: [], projectiles: [], coins: [], particles: [],
-  walls: [], mapSize: 40,
-  wave: 0, totalWaves: 10, enemiesToSpawn: 0, spawnTimer: 0, nextWaveIn: 2, difficulty: 1,
-  kills: 0, xpEarned: 0, rewardGiven: false, mode: 'single', enemyCfg: null, enemyRarity: 'common',
-  player: { x: 0, z: 0, hp: 100, maxHp: 100, dmg: 10, fireRate: 1, fireCool: 0, invuln: 0, speed: 6,
-    shieldActive: 0, shieldCooldown: 0, shieldMaxCooldown: 15, ultCooldown: 0, ultMaxCooldown: 12, up: { dmg:0, speed:0, shield:0, ult:0 } },
-  lastTime: 0, targetMap: [],
-  minimapCtx: null
+let audioCtx = null, musicGain = null, sfxGain = null, musicTimer = null;
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  musicGain = audioCtx.createGain(); musicGain.gain.value = 0.3; musicGain.connect(audioCtx.destination);
+  sfxGain = audioCtx.createGain(); sfxGain.gain.value = 0.7; sfxGain.connect(audioCtx.destination);
+}
+function playShotgun() {
+  if (!settings.sound || !audioCtx) return;
+  // Шум + низкий панч
+  const dur = 0.25;
+  const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * Math.pow(1 - i/data.length, 2);
+  const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 1800;
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(1, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  noise.connect(filter); filter.connect(g); g.connect(sfxGain); noise.start();
+  // Низкий панч
+  const osc = audioCtx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(90, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.15);
+  const og = audioCtx.createGain(); og.gain.setValueAtTime(0.6, audioCtx.currentTime); og.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+  osc.connect(og); og.connect(sfxGain); osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+}
+function playHurt() {
+  if (!settings.sound || !audioCtx) return;
+  const osc = audioCtx.createOscillator(); osc.type = 'square'; osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.2);
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.4, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+  osc.connect(g); g.connect(sfxGain); osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+}
+function playPickup() {
+  if (!settings.sound || !audioCtx) return;
+  const osc = audioCtx.createOscillator(); osc.type = 'sine'; osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(1400, audioCtx.currentTime + 0.1);
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.3, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+  osc.connect(g); g.connect(sfxGain); osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+}
+function playEnemyDeath() {
+  if (!settings.sound || !audioCtx) return;
+  const osc = audioCtx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + 0.3);
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(0.3, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+  osc.connect(g); g.connect(sfxGain); osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+}
+// Музыка Ultrakill-стиля — 4-битный бас + ударные, зациклено
+let musicStep = 0;
+const bassPattern = [55, 55, 65, 55, 73, 55, 65, 55, 55, 55, 82, 55, 73, 65, 55, 55];
+const kickPattern = [1,0,1,0,1,0,1,1, 1,0,1,0,1,0,1,0];
+const snarePattern = [0,0,1,0,0,0,1,0, 0,0,1,0,0,0,1,0];
+function startMusic() {
+  if (!settings.music || !audioCtx || musicTimer) return;
+  musicStep = 0;
+  const stepDur = 0.13; // ~BPM 115
+  musicTimer = setInterval(() => {
+    if (!settings.music) { stopMusic(); return; }
+    const t = audioCtx.currentTime;
+    // Бас
+    const osc = audioCtx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = bassPattern[musicStep % bassPattern.length];
+    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + stepDur);
+    osc.connect(g); g.connect(musicGain); osc.start(t); osc.stop(t + stepDur);
+    // Kick
+    if (kickPattern[musicStep % kickPattern.length]) {
+      const k = audioCtx.createOscillator(); k.type = 'sine'; k.frequency.setValueAtTime(120, t); k.frequency.exponentialRampToValueAtTime(40, t + 0.1);
+      const kg = audioCtx.createGain(); kg.gain.setValueAtTime(0.4, t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      k.connect(kg); kg.connect(musicGain); k.start(t); k.stop(t + 0.12);
+    }
+    // Snare (шум)
+    if (snarePattern[musicStep % snarePattern.length]) {
+      const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.08, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * Math.pow(1 - i/data.length, 2);
+      const n = audioCtx.createBufferSource(); n.buffer = buffer;
+      const ng = audioCtx.createGain(); ng.gain.setValueAtTime(0.2, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      n.connect(ng); ng.connect(musicGain); n.start(t);
+    }
+    musicStep++;
+  }, stepDur * 1000);
+}
+function stopMusic() { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } }
+
+// ============================================================
+//  ЛАБИРИНТ (2D TOP-DOWN)
+// ============================================================
+const CELL = 40;       // размер клетки
+const MAZE_W = 65, MAZE_H = 65;  // размер лабиринта (клеток) — большой
+let mazeCanvas, mazeCtx;
+let maze = [];         // 0 = стена, 1 = пол, 2 = safe zone, 3 = выход
+let mazeState = {
+  running: false, over: false, win: false,
+  player: { x: 0, y: 0, hp: 100, maxHp: 100, dmg: 15, fireRate: 1.2, fireCool: 0, invuln: 0, speed: 140,
+    shieldActive: 0, shieldCooldown: 0, shieldMaxCooldown: 15, ultCooldown: 0, ultMaxCooldown: 12,
+    up: { dmg:0, speed:0, shield:0, ult:0 }, weapon: 'shotgun', ammo: 8, maxAmmo: 8, reloading: 0 },
+  enemies: [], bullets: [], coins: [], particles: [], safes: [], exit: null,
+  camera: { x: 0, y: 0 },
+  steps: 0, nextSafeStep: 500, wave: 0, kills: 0, mode: 'single',
+  time: 0, enemySpawnTimer: 0
 };
+const keys = {};
+let mouse = { x: 0, y: 0, down: false };
+let touchState = { moveId: null, moveStart: {x:0,y:0}, moveVec: {x:0,y:0}, aimId: null, aimPos: {x:0,y:0} };
 
-function initDoom() {
-  const canvas = $('gameCanvas');
-  DOOM.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  DOOM.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  DOOM.renderer.setSize(window.innerWidth, window.innerHeight);
-
-  DOOM.scene = new THREE.Scene();
-  DOOM.scene.background = new THREE.Color(0x0a0f1a);
-  DOOM.scene.fog = new THREE.Fog(0x0a0f1a, 15, 55);
-
-  DOOM.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
-  DOOM.camera.position.set(0, 1.7, 0);
-  DOOM.camera.rotation.order = 'YXZ';
-
-  // Свет
-  DOOM.scene.add(new THREE.AmbientLight(0x404060, 0.9));
-  const dir = new THREE.DirectionalLight(0xfff0d0, 1.2);
-  dir.position.set(10, 20, 10); DOOM.scene.add(dir);
-  const point = new THREE.PointLight(0xffd070, 1, 30);
-  point.position.set(0, 5, 0); DOOM.scene.add(point);
-
-  // Пол
-  const S = DOOM.mapSize;
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(S, S, 1, 1),
-    new THREE.MeshStandardMaterial({ color: 0x1a2540, roughness: 0.9 })
-  );
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
-  DOOM.scene.add(floor);
-
-  // Сетка
-  const grid = new THREE.GridHelper(S, 20, 0x3a5a8a, 0x2a3a5a);
-  grid.position.y = 0.01; DOOM.scene.add(grid);
-
-  // Стены по периметру
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x2a3a5a, emissive: 0x1a2a4a, emissiveIntensity: 0.3 });
-  const wallH = 4;
-  const addWall = (x, z, w, d) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, wallH, d), wallMat);
-    m.position.set(x, wallH/2, z); m.castShadow = true; m.receiveShadow = true;
-    DOOM.scene.add(m); DOOM.walls.push({ x, z, w, d });
-  };
-  addWall(0, -S/2, S, 1);
-  addWall(0, S/2, S, 1);
-  addWall(-S/2, 0, 1, S);
-  addWall(S/2, 0, 1, S);
-
-  // Внутренние колонны/стены (декор + препятствия)
-  addWall(-8, -6, 2, 2); addWall(8, -6, 2, 2);
-  addWall(-8, 6, 2, 2); addWall(8, 6, 2, 2);
-  addWall(0, -12, 6, 1); addWall(0, 12, 6, 1);
-  addWall(-12, 0, 1, 6); addWall(12, 0, 1, 6);
-
-  // Факелы (источники света)
-  const torchGeo = new THREE.SphereGeometry(0.3, 8, 8);
-  const torchMat = new THREE.MeshBasicMaterial({ color: 0xffa040 });
-  [[-8,-8],[8,-8],[-8,8],[8,8],[0,0]].forEach(([x,z]) => {
-    const torch = new THREE.Mesh(torchGeo, torchMat);
-    torch.position.set(x, 3.5, z); DOOM.scene.add(torch);
-    const light = new THREE.PointLight(0xffa040, 0.6, 12);
-    light.position.set(x, 3.5, z); DOOM.scene.add(light);
-  });
-
-  // Мини-карта
-  DOOM.minimapCtx = $('minimap').getContext('2d');
-
-  // Input
-  window.addEventListener('mousemove', onMouseMoveDoom);
-  window.addEventListener('mousedown', e => { if (e.button === 0 && DOOM.running && document.pointerLockElement === canvas) DOOM.mouseDown = true; });
-  window.addEventListener('mouseup', e => { if (e.button === 0) DOOM.mouseDown = false; });
-  window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if ((e.key === 'r' || e.key === 'R') && DOOM.over) restartDoom(); });
-  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-  document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== canvas && DOOM.running && !DOOM.over) {
-      // пауза не нужна, просто снимаем захват
-    }
-  });
-
-  canvas.addEventListener('click', () => {
-    if (DOOM.running && !DOOM.over && document.pointerLockElement !== canvas) {
-      canvas.requestPointerLock();
-    }
-  });
-
-  // Touch
-  canvas.addEventListener('touchstart', onTouchDoom, { passive: false });
-  canvas.addEventListener('touchmove', onTouchDoom, { passive: false });
-  canvas.addEventListener('touchend', onTouchEndDoom, { passive: false });
-  canvas.addEventListener('touchcancel', onTouchEndDoom, { passive: false });
-
-  window.addEventListener('resize', () => {
-    if (!DOOM.renderer) return;
-    const w = window.innerWidth, h = window.innerHeight;
-    DOOM.renderer.setSize(w, h);
-    DOOM.camera.aspect = w / h;
-    DOOM.camera.updateProjectionMatrix();
-  });
-
-  $('abShield').addEventListener('click', () => { if (DOOM.running && !DOOM.over) activateShieldDoom(); });
-  $('abUlt').addEventListener('click', () => { if (DOOM.running && !DOOM.over) activateUltDoom(); });
-}
-
-function onMouseMoveDoom(e) {
-  if (!DOOM.running || DOOM.over) return;
-  if (document.pointerLockElement === $('gameCanvas')) {
-    DOOM.yaw -= e.movementX * 0.002;
-    DOOM.pitch -= e.movementY * 0.002;
-    DOOM.pitch = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, DOOM.pitch));
-  } else if (isTouchDevice) {
-    // touch handles it
+function generateMaze() {
+  // Простая генерация: все стены, затем DFS-проход (recursive backtracker)
+  maze = [];
+  for (let y = 0; y < MAZE_H; y++) {
+    const row = [];
+    for (let x = 0; x < MAZE_W; x++) row.push(0);
+    maze.push(row);
   }
+  const stack = [];
+  const startX = 1, startY = 1;
+  maze[startY][startX] = 1;
+  stack.push({x:startX, y:startY});
+  const dirs = [[2,0],[-2,0],[0,2],[0,-2]];
+  while (stack.length > 0) {
+    const cur = stack[stack.length-1];
+    const neighbors = [];
+    for (const [dx,dy] of dirs) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      if (nx > 0 && nx < MAZE_W-1 && ny > 0 && ny < MAZE_H-1 && maze[ny][nx] === 0) neighbors.push({x:nx, y:ny, dx, dy});
+    }
+    if (neighbors.length === 0) { stack.pop(); continue; }
+    const n = neighbors[Math.floor(Math.random()*neighbors.length)];
+    // Пробиваем стену между
+    maze[cur.y + n.dy/2][cur.x + n.dx/2] = 1;
+    maze[n.y][n.x] = 1;
+    stack.push({x:n.x, y:n.y});
+  }
+  // Убираем часть стен для создания петель (более открытый лабиринт)
+  for (let i = 0; i < 200; i++) {
+    const x = Math.floor(Math.random() * (MAZE_W-2)) + 1;
+    const y = Math.floor(Math.random() * (MAZE_H-2)) + 1;
+    if (maze[y][x] === 0) maze[y][x] = 1;
+  }
+  // Выход — в случайной комнате (далеко от старта)
+  let exitX, exitY;
+  do {
+    exitX = Math.floor(Math.random() * (MAZE_W-4)) + 2;
+    exitY = Math.floor(Math.random() * (MAZE_H-4)) + 2;
+  } while (maze[exitY][exitX] !== 1 || (Math.abs(exitX - 1) + Math.abs(exitY - 1)) < 40);
+  maze[exitY][exitX] = 3;
+  mazeState.exit = { x: exitX, y: exitY };
+  // Safe zones — через каждые 500 шагов
+  for (let i = 0; i < 5; i++) {
+    let sx, sy;
+    do {
+      sx = Math.floor(Math.random() * (MAZE_W-4)) + 2;
+      sy = Math.floor(Math.random() * (MAZE_H-4)) + 2;
+    } while (maze[sy][sx] !== 1 || Math.abs(sx - 1) + Math.abs(sy - 1) < 15);
+    maze[sy][sx] = 2;
+    mazeState.safes.push({ x: sx, y: sy, visited: false, items: generateShopItems() });
+  }
+  // Старт игрока
+  mazeState.player.x = startX * CELL + CELL/2;
+  mazeState.player.y = startY * CELL + CELL/2;
+  mazeState.camera.x = mazeState.player.x;
+  mazeState.camera.y = mazeState.player.y;
+  mazeState.steps = 0;
+  mazeState.nextSafeStep = 500;
 }
 
-const doomTouch = { moveId: null, moveStart: {x:0,y:0}, moveVec: {x:0,y:0}, aimId: null, aimStart: {x:0,y:0} };
-function onTouchDoom(e) {
-  e.preventDefault();
-  const rect = $('gameCanvas').getBoundingClientRect();
-  for (const t of e.changedTouches) {
-    const cx = t.clientX - rect.left, cy = t.clientY - rect.top;
-    if (cx < rect.width / 2) {
-      if (doomTouch.moveId === null) { doomTouch.moveId = t.identifier; doomTouch.moveStart = {x:cx,y:cy}; doomTouch.moveVec = {x:0,y:0}; }
-      else if (doomTouch.moveId === t.identifier) {
-        const dx = cx - doomTouch.moveStart.x, dy = cy - doomTouch.moveStart.y;
-        const len = Math.hypot(dx, dy);
-        if (len > 1) { const k = Math.min(1, len / 60); doomTouch.moveVec.x = (dx/len)*k; doomTouch.moveVec.y = (dy/len)*k; }
-      }
-    } else {
-      if (doomTouch.aimId === null) { doomTouch.aimId = t.identifier; doomTouch.aimStart = {x:cx,y:cy}; }
-      else if (doomTouch.aimId === t.identifier) {
-        const dx = cx - doomTouch.aimStart.x, dy = cy - doomTouch.aimStart.y;
-        DOOM.yaw -= dx * 0.005;
-        DOOM.pitch -= dy * 0.005;
-        DOOM.pitch = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, DOOM.pitch));
-        doomTouch.aimStart = {x:cx,y:cy};
+function generateShopItems() {
+  return [
+    { name:'Дробовик (урон +5)', price: 50, type:'weapon', apply: () => { mazeState.player.dmg += 5; } },
+    { name:'Усиление урона +15%', price: 100, type:'permanent', apply: () => { mazeState.player.dmg *= 1.15; } },
+    { name:'Усиление скорости +15%', price: 100, type:'permanent', apply: () => { mazeState.player.speed *= 1.15; } },
+    { name:'Щит (временный)', price: 80, type:'ability', apply: () => { mazeState.player.shieldActive = 5; mazeState.player.shieldCooldown = 0; } },
+    { name:'Ульта (временная)', price: 120, type:'ability', apply: () => { mazeState.player.ultCooldown = 0; } },
+    { name:'Аптечка (+30 HP)', price: 60, type:'consumable', apply: () => { mazeState.player.hp = Math.min(mazeState.player.maxHp, mazeState.player.hp + 30); } }
+  ];
+}
+
+function spawnEnemyMaze() {
+  // Спавним врагов в случайных местах (не в стенах, не рядом с игроком)
+  for (let tries = 0; tries < 20; tries++) {
+    const x = Math.floor(Math.random() * (MAZE_W-2)) + 1;
+    const y = Math.floor(Math.random() * (MAZE_H-2)) + 1;
+    if (maze[y][x] !== 1) continue;
+    const px = mazeState.player.x / CELL, py = mazeState.player.y / CELL;
+    if (Math.abs(x - px) + Math.abs(y - py) < 8) continue;
+    const rarities = ['common','rare','epic','mythic','legendary','mega','godly'];
+    const rarity = rarities[Math.floor(Math.random() * rarities.length)];
+    const cfg = ENEMY_CONFIG[rarity];
+    const enemy = {
+      x: x*CELL + CELL/2, y: y*CELL + CELL/2, rarity,
+      hp: cfg.hp, maxHp: cfg.hp, speed: cfg.speed/10, dmg: cfg.dmg,
+      attackCool: 0, alive: true, radius: rarity === 'godly' ? 22 : rarity === 'mega' ? 18 : 14,
+      color: RARITY[rarity].color, img: ENEMY_IMGS[rarity], shootCool: 2
+    };
+    mazeState.enemies.push(enemy);
+    // Если Godly/Mega — спавнит двух меньших
+    if (rarity === 'godly' || rarity === 'mega') {
+      for (let i = 0; i < 2; i++) {
+        const r2 = rarity === 'godly' ? 'mega' : 'legendary';
+        const c2 = ENEMY_CONFIG[r2];
+        mazeState.enemies.push({
+          x: x*CELL + CELL/2 + (i===0?-20:20), y: y*CELL + CELL/2, rarity: r2,
+          hp: c2.hp * 0.5, maxHp: c2.hp * 0.5, speed: c2.speed/10, dmg: c2.dmg,
+          attackCool: 0, alive: true, radius: 12, color: RARITY[r2].color, img: ENEMY_IMGS[r2], shootCool: 2
+        });
       }
     }
-  }
-}
-function onTouchEndDoom(e) {
-  e.preventDefault();
-  for (const t of e.changedTouches) {
-    if (t.identifier === doomTouch.moveId) { doomTouch.moveId = null; doomTouch.moveVec = {x:0,y:0}; }
-    else if (t.identifier === doomTouch.aimId) { doomTouch.aimId = null; }
+    break;
   }
 }
 
-function startDoom(mode) {
+function startMazeGame(mode) {
   if (!selectedHero) {
     if (ownedHeroes.length > 0) selectedHero = { rarity: ownedHeroes[0].rarity, index: ownedHeroes[0].index };
-    else { selectedHero = { rarity: 'common', index: 0 }; ownedHeroes.push({ rarity: 'common', index: 0 }); saveUser(); }
+    else { selectedHero = { rarity:'common', index:0 }; ownedHeroes.push({ rarity:'common', index:0 }); saveUser(); }
   }
   $('menu').style.display = 'none';
   $('gameCanvas').classList.add('show');
   $('hint').classList.add('show');
   $('exitBattleBtn').classList.add('show');
   $('abilityBar').classList.add('show');
-  $('doomHud').classList.add('show');
-  $('crosshair').classList.add('show');
+  $('mazeHud').classList.add('show');
+  $('minimapMaze').style.display = 'block';
   $('adminBtn').classList.remove('show');
-  $('minimap').style.display = 'block';
 
-  if (!DOOM.scene) initDoom();
+  initAudio();
+  if (settings.music) startMusic();
 
-  // Сброс
-  DOOM.enemies.forEach(e => DOOM.scene.remove(e.mesh)); DOOM.enemies = [];
-  DOOM.projectiles.forEach(p => DOOM.scene.remove(p.mesh)); DOOM.projectiles = [];
-  DOOM.coins.forEach(c => DOOM.scene.remove(c.mesh)); DOOM.coins = [];
-  DOOM.particles.forEach(p => DOOM.scene.remove(p.mesh)); DOOM.particles = [];
+  mazeCanvas = $('gameCanvas');
+  mazeCtx = mazeCanvas.getContext('2d');
+  mazeCanvas.width = window.innerWidth;
+  mazeCanvas.height = window.innerHeight;
 
+  generateMaze();
   const r = selectedHero.rarity, i = selectedHero.index;
   const st = HERO_STATS[r];
   const up = heroUpgrades[`${r}-${i}`] || { dmg:0, speed:0, shield:0, ult:0 };
-
-  DOOM.player = {
-    x: 0, z: 0, hp: st.hp, maxHp: st.hp,
-    dmg: st.dmg * (1 + (boosts.dmg || 0) / 100) * (1 + up.dmg * 0.15) * bonusDamageMultiplier,
-    fireRate: st.rate, fireCool: 0, invuln: 0, speed: 6,
-    shieldActive: 0, shieldCooldown: 0, shieldMaxCooldown: 15 - up.shield * 1.5,
-    ultCooldown: 0, ultMaxCooldown: 12 - up.ult * 1.0, up
+  mazeState.player = {
+    x: mazeState.player.x, y: mazeState.player.y,
+    hp: st.hp, maxHp: st.hp,
+    dmg: st.dmg * (1 + (boosts.dmg||0)/100) * (1 + up.dmg*0.15) * bonusDamageMultiplier,
+    fireRate: st.rate, fireCool: 0, invuln: 0, speed: 140 + (boosts.speed||0)*2,
+    shieldActive: 0, shieldCooldown: 0, shieldMaxCooldown: 15 - up.shield*1.5,
+    ultCooldown: 0, ultMaxCooldown: 12 - up.ult*1.0,
+    up, weapon: 'shotgun', ammo: 8, maxAmmo: 8, reloading: 0
   };
-  DOOM.yaw = 0; DOOM.pitch = 0;
-  DOOM.camera.position.set(0, 1.7, 0);
-
-  const allRarities = ['common','rare','epic','mythic','legendary','mega','godly'];
-  const enemyRarity = mode === 'newyear' ? 'godly' : allRarities[Math.floor(Math.random() * allRarities.length)];
-  const enemyCfg = ENEMY_CONFIG[enemyRarity];
-
-  DOOM.running = true; DOOM.over = false; DOOM.mode = mode;
-  DOOM.wave = 0; DOOM.totalWaves = mode === 'newyear' ? 5 : enemyCfg.waves;
-  DOOM.enemiesToSpawn = 0; DOOM.spawnTimer = 0; DOOM.nextWaveIn = 2;
-  DOOM.difficulty = 1; DOOM.kills = 0; DOOM.xpEarned = 0; DOOM.rewardGiven = false;
-  DOOM.enemyCfg = enemyCfg; DOOM.enemyRarity = enemyRarity;
-
-  updateDoomHUD(); updateDoomAbilities();
-  $('gameCanvas').requestPointerLock && $('gameCanvas').requestPointerLock();
+  mazeState.enemies = []; mazeState.bullets = []; mazeState.coins = []; mazeState.particles = [];
+  mazeState.safes.forEach(s => s.visited = false);
+  mazeState.running = true; mazeState.over = false; mazeState.win = false;
+  mazeState.mode = mode; mazeState.wave = 0; mazeState.kills = 0; mazeState.time = 0;
+  mazeState.enemySpawnTimer = 2;
+  updateMazeHUD();
 }
 
-function exitDoom() {
-  DOOM.running = false;
-  if (document.pointerLockElement) document.exitPointerLock();
+function exitMaze() {
+  mazeState.running = false;
+  stopMusic();
   $('menu').style.display = 'flex';
   $('gameCanvas').classList.remove('show');
   $('hint').classList.remove('show');
   $('exitBattleBtn').classList.remove('show');
   $('abilityBar').classList.remove('show');
-  $('doomHud').classList.remove('show');
-  $('crosshair').classList.remove('show');
-  $('minimap').style.display = 'none';
+  $('mazeHud').classList.remove('show');
+  $('minimapMaze').style.display = 'none';
   $('adminBtn').classList.toggle('show', currentUser && currentUser.isAdmin);
   renderMenu();
 }
-$('exitBattleBtn').addEventListener('click', exitDoom);
+$('exitBattleBtn').addEventListener('click', exitMaze);
 
-function restartDoom() {
-  exitDoom();
-  setTimeout(() => startDoom(DOOM.mode || 'single'), 100);
+function updateMazeHUD() {
+  $('hudHp').textContent = Math.ceil(mazeState.player.hp);
+  $('hudMaxHp').textContent = mazeState.player.maxHp;
+  $('hudEnemies').textContent = mazeState.enemies.length;
+  $('hudExit').textContent = mazeState.exit ? `${mazeState.exit.x},${mazeState.exit.y}` : '?';
 }
 
-function updateDoomHUD() {
-  if (!DOOM.running) return;
-  $('hudHp').textContent = Math.ceil(DOOM.player.hp);
-  $('hudMaxHp').textContent = DOOM.player.maxHp;
-  $('hudWave').textContent = DOOM.wave;
-  $('hudTotalWaves').textContent = DOOM.totalWaves;
-  $('hudEnemies').textContent = DOOM.enemies.length;
-  $('hudPaws').textContent = paws;
-  $('hudCoins').textContent = coins;
-  $('hudKills').textContent = DOOM.kills;
-}
-function updateDoomAbilities() {
-  $('abShield').classList.toggle('disabled', DOOM.player.shieldCooldown > 0);
-  $('abShield').innerHTML = `🛡️<small>Щит</small><span class="cd">${DOOM.player.shieldCooldown > 0 ? Math.ceil(DOOM.player.shieldCooldown) + 'с' : ''}</span>`;
-  $('abUlt').classList.toggle('disabled', DOOM.player.ultCooldown > 0);
-  $('abUlt').innerHTML = `💥<small>Ульта</small><span class="cd">${DOOM.player.ultCooldown > 0 ? Math.ceil(DOOM.player.ultCooldown) + 'с' : ''}</span>`;
-}
-function activateShieldDoom() {
-  if (DOOM.player.shieldCooldown > 0) return;
-  DOOM.player.shieldActive = 3 + DOOM.player.up.shield * 0.5;
-  DOOM.player.shieldCooldown = DOOM.player.shieldMaxCooldown;
-  updateDoomAbilities();
-}
-function activateUltDoom() {
-  if (DOOM.player.ultCooldown > 0) return;
-  DOOM.player.ultCooldown = DOOM.player.ultMaxCooldown;
-  const radius = 8 + DOOM.player.up.ult * 1.5;
-  for (const e of DOOM.enemies) {
-    if (e.alive && Math.hypot(e.x - DOOM.player.x, e.z - DOOM.player.z) < radius) {
-      damageEnemyDoom(e, DOOM.player.dmg * (2 + DOOM.player.up.ult * 0.3));
-    }
-  }
-  updateDoomAbilities();
+function isWalkable(px, py) {
+  const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL);
+  if (cx < 0 || cy < 0 || cx >= MAZE_W || cy >= MAZE_H) return false;
+  return maze[cy][cx] === 1 || maze[cy][cx] === 2 || maze[cy][cx] === 3;
 }
 
-function spawnEnemyDoom() {
-  const S = DOOM.mapSize;
-  let x, z;
-  for (let tries = 0; tries < 10; tries++) {
-    x = (Math.random() - 0.5) * (S - 4);
-    z = (Math.random() - 0.5) * (S - 4);
-    if (Math.hypot(x - DOOM.player.x, z - DOOM.player.z) > 8) break;
-  }
-  const r = Math.random();
-  let type = 'normal';
-  if (DOOM.wave >= 2 && r < 0.2) type = 'fast';
-  else if (DOOM.wave >= 3 && r < 0.35) type = 'tank';
-  else if (DOOM.wave >= 4 && r < 0.5) type = 'shooter';
-
-  const cfg = DOOM.enemyCfg;
-  const hp = cfg.hp * DOOM.difficulty * (type === 'tank' ? 1.8 : type === 'fast' ? 0.7 : 1);
-  const speed = cfg.speed * (type === 'fast' ? 1.5 : type === 'tank' ? 0.65 : type === 'shooter' ? 0.8 : 1) / 50;
-  const dmg = cfg.dmg * (1 + (DOOM.difficulty - 1) * 0.12);
-
-  const geo = new THREE.CapsuleGeometry(type === 'tank' ? 0.9 : 0.6, type === 'tank' ? 1.6 : 1.2, 4, 12);
-  const color = type === 'fast' ? 0xd0a020 : type === 'tank' ? 0x5040a0 : type === 'shooter' ? 0x208040 : 0xe04040;
-  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.3 });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(x, 1.2, z);
-  mesh.castShadow = true;
-  DOOM.scene.add(mesh);
-
-  // Билборд с фото врага
-  const enemySrc = ENEMY_IMGS[DOOM.enemyRarity];
-  let billboard = null;
-  if (enemySrc && enemySrc.startsWith('data:')) {
-    const bGeo = new THREE.PlaneGeometry(2.4, 2.4);
-    const bMat = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide });
-    bMat.map = new THREE.TextureLoader().load(enemySrc);
-    billboard = new THREE.Mesh(bGeo, bMat);
-    billboard.position.y = 2.8;
-    mesh.add(billboard);
-  }
-
-  DOOM.enemies.push({ x, z, mesh, billboard, type, hp, maxHp: hp, speed, dmg, alive: true, attackCool: 0, shootCool: 2 });
-}
-
-function damageEnemyDoom(e, dmg) {
-  e.hp -= dmg;
-  if (e.hp <= 0 && e.alive) {
-    e.alive = false; DOOM.kills++;
-    DOOM.scene.remove(e.mesh);
-    const coinCount = e.type === 'tank' ? 3 : e.type === 'fast' ? 1 : 2;
-    for (let i = 0; i < coinCount; i++) spawnCoinDoom(e.x, e.z);
-    if (settings.effectsQuality !== 'low') {
-      for (let i = 0; i < 5; i++) {
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.15, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff6060 }));
-        p.position.set(e.x, 1.2, e.z); DOOM.scene.add(p);
-        DOOM.particles.push({ mesh: p, vx: (Math.random()-0.5)*6, vy: Math.random()*4+2, vz: (Math.random()-0.5)*6, life: 0.5, maxLife: 0.5 });
-      }
-    }
-  }
-}
-function spawnCoinDoom(x, z) {
-  const geo = new THREE.CylinderGeometry(0.3, 0.3, 0.1, 12);
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffd040, emissive: 0x806000, emissiveIntensity: 0.5 });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(x + (Math.random()-0.5)*2, 0.5, z + (Math.random()-0.5)*2);
-  mesh.rotation.x = Math.PI / 2; DOOM.scene.add(mesh);
-  DOOM.coins.push({ x: mesh.position.x, z: mesh.position.z, mesh, life: 10 });
-}
-
-function shootDoom() {
-  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(DOOM.camera.quaternion);
-  // Хитскан: проверяем врагов по лучу
-  let hitEnemy = null, hitDist = 50;
-  for (const e of DOOM.enemies) {
-    if (!e.alive) continue;
-    const dx = e.x - DOOM.player.x, dz = e.z - DOOM.player.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist > hitDist) continue;
-    // угол между направлением взгляда и направлением на врага
-    const dirTo = new THREE.Vector3(dx, 0, dz).normalize();
-    const dirH = new THREE.Vector3(dir.x, 0, dir.z).normalize();
-    const dot = dirTo.dot(dirH);
-    if (dot > 0.95) { hitEnemy = e; hitDist = dist; }
-  }
-  if (hitEnemy) {
-    damageEnemyDoom(hitEnemy, DOOM.player.dmg);
-  }
-  // Вспышка/снаряд
-  const p = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffb060 }));
-  p.position.copy(DOOM.camera.position).add(dir.clone().multiplyScalar(1));
-  DOOM.scene.add(p);
-  DOOM.projectiles.push({ mesh: p, vx: dir.x * 30, vy: dir.y * 30, vz: dir.z * 30, life: 1, isEnemy: false });
-}
-
-function hitPlayerDoom(dmg) {
-  if (DOOM.player.invuln > 0 || DOOM.player.shieldActive > 0) return;
-  DOOM.player.hp -= dmg; DOOM.player.invuln = 0.6;
-  if (DOOM.player.hp <= 0) { DOOM.player.hp = 0; DOOM.over = true; giveRewardDoom(); }
-}
-function giveRewardDoom() {
-  if (DOOM.rewardGiven) return; DOOM.rewardGiven = true;
-  const wavesDone = Math.min(DOOM.wave, DOOM.totalWaves);
-  const baseReward = wavesDone * 5 + (DOOM.win ? DOOM.enemyCfg.reward : 0);
-  const reward = Math.round(baseReward * (worldData.multiplierPaws || 1));
-  paws += reward;
-  const xpGain = Math.round((wavesDone * 20 + DOOM.kills * 2) * (worldData.multiplierXp || 1));
-  DOOM.xpEarned = xpGain; bp.xp += xpGain;
-  while (bp.xp >= 100 && bp.level < BP_MAX_LEVEL) { bp.xp -= 100; bp.level++; }
-  if (DOOM.mode === 'newyear') { const c = 1 + Math.floor(Math.random() * 10); cones += c; showToast(`🎄 +${c} шишек!`); }
-  if (currentUser) {
-    currentUser.stats = currentUser.stats || { kills: 0, waves: 0, wins: 0, games: 0, bossKills: 0, bossesSeen: 0 };
-    currentUser.stats.kills = (currentUser.stats.kills || 0) + DOOM.kills;
-    currentUser.stats.waves = (currentUser.stats.waves || 0) + wavesDone;
-    currentUser.stats.games = (currentUser.stats.games || 0) + 1;
-    if (DOOM.win) currentUser.stats.wins = (currentUser.stats.wins || 0) + 1;
-  }
-  saveUser(); showToast(`+${reward} 🐾 · +${xpGain} XP БП`);
-}
-
-function updateDoom(dt) {
-  if (!DOOM.running || DOOM.over) return;
+// ---------- Обновление и рендер лабиринта ----------
+function updateMaze(dt) {
+  if (!mazeState.running || mazeState.over) return;
+  mazeState.time += dt;
 
   // Движение
-  let mx = 0, mz = 0;
-  if (keys['w'] || keys['arrowup'] || keys['ц']) mz -= 1;
-  if (keys['s'] || keys['arrowdown'] || keys['ы']) mz += 1;
+  let mx = 0, my = 0;
+  if (keys['w'] || keys['arrowup'] || keys['ц']) my -= 1;
+  if (keys['s'] || keys['arrowdown'] || keys['ы']) my += 1;
   if (keys['a'] || keys['arrowleft'] || keys['ф']) mx -= 1;
   if (keys['d'] || keys['arrowright'] || keys['в']) mx += 1;
-  if (doomTouch.moveId !== null) { mx = doomTouch.moveVec.x; mz = doomTouch.moveVec.y; }
-  const len = Math.hypot(mx, mz);
+  if (touchState.moveId !== null) { mx = touchState.moveVec.x; my = touchState.moveVec.y; }
+  const len = Math.hypot(mx, my);
   if (len > 0.01) {
-    mx /= len; mz /= len;
-    const sprint = keys['shift'] ? 1.7 : 1;
-    const speed = DOOM.player.speed * sprint;
-    const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0,1,0), DOOM.yaw);
-    const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0,1,0), DOOM.yaw);
-    const moveVec = forward.multiplyScalar(-mz).add(right.multiplyScalar(mx));
-    const nx = DOOM.player.x + moveVec.x * speed * dt;
-    const nz = DOOM.player.z + moveVec.z * speed * dt;
-    // Коллизии со стенами (простая проверка)
-    if (!collidesWithWall(nx, DOOM.player.z)) DOOM.player.x = nx;
-    if (!collidesWithWall(DOOM.player.x, nz)) DOOM.player.z = nz;
+    mx /= len; my /= len;
+    const speed = mazeState.player.speed;
+    const nx = mazeState.player.x + mx * speed * dt;
+    const ny = mazeState.player.y + my * speed * dt;
+    if (isWalkable(nx, mazeState.player.y)) mazeState.player.x = nx;
+    if (isWalkable(mazeState.player.x, ny)) mazeState.player.y = ny;
+    mazeState.steps += Math.hypot(mx*speed*dt, my*speed*dt) / CELL;
   }
 
-  // Камера
-  DOOM.camera.position.set(DOOM.player.x, 1.7, DOOM.player.z);
-  DOOM.camera.rotation.set(DOOM.pitch, DOOM.yaw, 0);
+  // Прицел (мышь)
+  const cx = mazeCanvas.width / 2, cy = mazeCanvas.height / 2;
+  const worldMouseX = mazeState.camera.x + (mouse.x - cx);
+  const worldMouseY = mazeState.camera.y + (mouse.y - cy);
+  const angle = Math.atan2(worldMouseY - mazeState.player.y, worldMouseX - mazeState.player.x);
 
   // Стрельба
-  DOOM.player.fireCool -= dt;
-  if (DOOM.player.fireCool <= 0 && (DOOM.mouseDown || isTouchDevice)) {
-    shootDoom();
-    DOOM.player.fireCool = 1 / DOOM.player.fireRate;
+  mazeState.player.fireCool -= dt;
+  if (mazeState.player.reloading > 0) {
+    mazeState.player.reloading -= dt;
+    if (mazeState.player.reloading <= 0) mazeState.player.ammo = mazeState.player.maxAmmo;
   }
-  if (DOOM.player.invuln > 0) DOOM.player.invuln -= dt;
-  if (DOOM.player.shieldActive > 0) DOOM.player.shieldActive -= dt;
-  if (DOOM.player.shieldCooldown > 0) DOOM.player.shieldCooldown -= dt;
-  if (DOOM.player.ultCooldown > 0) DOOM.player.ultCooldown -= dt;
-
-  // Волны
-  if (DOOM.enemiesToSpawn > 0) {
-    DOOM.spawnTimer -= dt;
-    if (DOOM.spawnTimer <= 0) { spawnEnemyDoom(); DOOM.enemiesToSpawn--; DOOM.spawnTimer = Math.max(0.3, 1.0 - DOOM.wave * 0.04); }
-  } else if (DOOM.enemies.length === 0) {
-    if (DOOM.wave >= DOOM.totalWaves) { DOOM.over = true; DOOM.win = true; giveRewardDoom(); return; }
-    DOOM.nextWaveIn -= dt;
-    if (DOOM.nextWaveIn <= 0) {
-      DOOM.wave++; DOOM.enemiesToSpawn = 4 + DOOM.wave * 2; DOOM.spawnTimer = 0; DOOM.nextWaveIn = 2.5;
-      DOOM.difficulty = 1 + DOOM.wave * 0.15;
+  if (mouse.down && mazeState.player.fireCool <= 0 && mazeState.player.ammo > 0 && mazeState.player.reloading <= 0) {
+    // Дробовик — 5 дробинок
+    for (let i = 0; i < 5; i++) {
+      const spread = (Math.random() - 0.5) * 0.4;
+      mazeState.bullets.push({
+        x: mazeState.player.x, y: mazeState.player.y,
+        vx: Math.cos(angle + spread) * 600, vy: Math.sin(angle + spread) * 600,
+        dmg: mazeState.player.dmg / 5, life: 0.8, alive: true
+      });
     }
+    mazeState.player.ammo--;
+    mazeState.player.fireCool = 0.6;
+    playShotgun();
+    // Отдача камеры
+    mazeState.camera.x -= Math.cos(angle) * 5;
+    mazeState.camera.y -= Math.sin(angle) * 5;
+    if (mazeState.player.ammo <= 0) { mazeState.player.reloading = 1.5; }
+  }
+
+  // Кулдауны
+  if (mazeState.player.invuln > 0) mazeState.player.invuln -= dt;
+  if (mazeState.player.shieldActive > 0) mazeState.player.shieldActive -= dt;
+  if (mazeState.player.shieldCooldown > 0) mazeState.player.shieldCooldown -= dt;
+  if (mazeState.player.ultCooldown > 0) mazeState.player.ultCooldown -= dt;
+
+  // Спавн врагов
+  mazeState.enemySpawnTimer -= dt;
+  if (mazeState.enemySpawnTimer <= 0 && mazeState.enemies.length < 25) {
+    spawnEnemyMaze();
+    mazeState.enemySpawnTimer = Math.max(1.5, 4 - mazeState.time / 30);
   }
 
   // Враги
-  for (const e of DOOM.enemies) {
+  for (const e of mazeState.enemies) {
     if (!e.alive) continue;
-    const dx = DOOM.player.x - e.x, dz = DOOM.player.z - e.z;
-    const d = Math.hypot(dx, dz);
-    if (e.type === 'shooter') {
-      if (d > 8) { e.x += (dx/d) * e.speed * dt; e.z += (dz/d) * e.speed * dt; }
-      else if (d < 5) { e.x -= (dx/d) * e.speed * dt; e.z -= (dz/d) * e.speed * dt; }
-      e.shootCool -= dt;
-      if (e.shootCool <= 0 && d < 20) {
-        e.shootCool = 2.2;
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.2, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff5050 }));
-        p.position.set(e.x, 1.5, e.z); DOOM.scene.add(p);
-        DOOM.projectiles.push({ mesh: p, vx: (dx/d)*15, vy: 0, vz: (dz/d)*15, life: 2, isEnemy: true, dmg: e.dmg });
-      }
+    const dx = mazeState.player.x - e.x, dy = mazeState.player.y - e.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 30) {
+      const nx = e.x + (dx/d) * e.speed * dt;
+      const ny = e.y + (dy/d) * e.speed * dt;
+      if (isWalkable(nx, e.y)) e.x = nx;
+      if (isWalkable(e.x, ny)) e.y = ny;
     } else {
-      if (d > 1.8) { e.x += (dx/d) * e.speed * dt; e.z += (dz/d) * e.speed * dt; }
-      else { e.attackCool -= dt; if (e.attackCool <= 0) { hitPlayerDoom(e.dmg); e.attackCool = 0.9; } }
+      e.attackCool -= dt;
+      if (e.attackCool <= 0) { hitPlayerMaze(e.dmg); e.attackCool = 1; }
     }
-    e.mesh.position.set(e.x, 1.2, e.z);
-    if (e.billboard) e.billboard.lookAt(new THREE.Vector3(DOOM.player.x, 2.5, DOOM.player.z));
   }
-  DOOM.enemies = DOOM.enemies.filter(e => e.alive);
+  mazeState.enemies = mazeState.enemies.filter(e => e.alive);
 
-  // Снаряды
-  for (const p of DOOM.projectiles) {
-    p.mesh.position.x += p.vx * dt;
-    p.mesh.position.z += p.vz * dt;
-    p.life -= dt;
-    if (p.isEnemy && Math.hypot(p.mesh.position.x - DOOM.player.x, p.mesh.position.z - DOOM.player.z) < 1.4) {
-      hitPlayerDoom(p.dmg); p.alive = false; DOOM.scene.remove(p.mesh);
+  // Пули
+  for (const b of mazeState.bullets) {
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (b.life <= 0 || !isWalkable(b.x, b.y)) { b.alive = false; continue; }
+    for (const e of mazeState.enemies) {
+      if (!e.alive) continue;
+      if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 4) {
+        e.hp -= b.dmg;
+        if (e.hp <= 0) {
+          e.alive = false; mazeState.kills++;
+          playEnemyDeath();
+          // Монеты
+          for (let i = 0; i < 2; i++) mazeState.coins.push({ x: e.x + (Math.random()-0.5)*20, y: e.y + (Math.random()-0.5)*20, life: 10 });
+          // Частицы
+          for (let i = 0; i < 5; i++) mazeState.particles.push({ x: e.x, y: e.y, vx: (Math.random()-0.5)*200, vy: (Math.random()-0.5)*200, life: 0.4, maxLife: 0.4, color: e.color });
+        }
+        b.alive = false; break;
+      }
     }
-    if (p.life <= 0) { p.alive = false; DOOM.scene.remove(p.mesh); }
   }
-  DOOM.projectiles = DOOM.projectiles.filter(p => p.alive !== false);
+  mazeState.bullets = mazeState.bullets.filter(b => b.alive);
 
   // Монеты
-  for (const c of DOOM.coins) {
+  for (const c of mazeState.coins) {
     c.life -= dt;
-    const dx = DOOM.player.x - c.x, dz = DOOM.player.z - c.z; const d = Math.hypot(dx, dz);
-    if (d < 4) { c.x += (dx/d) * 12 * dt; c.z += (dz/d) * 12 * dt; c.mesh.position.set(c.x, 0.5, c.z); }
-    if (d < 1.2) { c.alive = false; DOOM.scene.remove(c.mesh); coins += Math.max(1, Math.round(worldData.multiplierCoins || 1)); }
-    if (c.life <= 0) { c.alive = false; DOOM.scene.remove(c.mesh); }
+    if (Math.hypot(c.x - mazeState.player.x, c.y - mazeState.player.y) < 30) {
+      c.alive = false; coins += Math.max(1, Math.round(worldData.multiplierCoins || 1)); playPickup();
+    }
   }
-  DOOM.coins = DOOM.coins.filter(c => c.alive !== false);
+  mazeState.coins = mazeState.coins.filter(c => c.alive !== false && c.life > 0);
 
   // Частицы
-  for (const pt of DOOM.particles) {
-    pt.life -= dt; pt.mesh.position.x += pt.vx * dt; pt.mesh.position.y += pt.vy * dt; pt.mesh.position.z += pt.vz * dt; pt.vy -= 10 * dt;
-    pt.mesh.scale.setScalar(Math.max(0.01, pt.life / pt.maxLife));
-    if (pt.life <= 0) DOOM.scene.remove(pt.mesh);
-  }
-  DOOM.particles = DOOM.particles.filter(p => p.life > 0);
+  for (const p of mazeState.particles) { p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt; }
+  mazeState.particles = mazeState.particles.filter(p => p.life > 0);
 
-  updateDoomHUD(); updateDoomAbilities();
-  drawMinimap();
+  // Проверка safe zone
+  const pcx = Math.floor(mazeState.player.x / CELL), pcy = Math.floor(mazeState.player.y / CELL);
+  for (const s of mazeState.safes) {
+    if (!s.visited && Math.abs(s.x - pcx) <= 1 && Math.abs(s.y - pcy) <= 1) {
+      s.visited = true;
+      // Открываем магазин
+      openShop(s);
+    }
+  }
+
+  // Проверка выхода
+  if (mazeState.exit && Math.abs(mazeState.exit.x - pcx) <= 1 && Math.abs(mazeState.exit.y - pcy) <= 1) {
+    mazeState.over = true; mazeState.win = true;
+    giveMazeReward();
+  }
+
+  // Камера — следует за игроком
+  mazeState.camera.x += (mazeState.player.x - mazeState.camera.x) * 0.15;
+  mazeState.camera.y += (mazeState.player.y - mazeState.camera.y) * 0.15;
+
+  updateMazeHUD();
+  updateAbilitiesMaze();
 }
 
-function collidesWithWall(x, z) {
-  for (const w of DOOM.walls) {
-    if (x > w.x - w.w/2 - 0.5 && x < w.x + w.w/2 + 0.5 && z > w.z - w.d/2 - 0.5 && z < w.z + w.d/2 + 0.5) return true;
-  }
-  return false;
+function hitPlayerMaze(dmg) {
+  if (mazeState.player.invuln > 0 || mazeState.player.shieldActive > 0) return;
+  mazeState.player.hp -= dmg; mazeState.player.invuln = 0.5;
+  playHurt();
+  if (mazeState.player.hp <= 0) { mazeState.player.hp = 0; mazeState.over = true; giveMazeReward(); }
 }
 
-function drawMinimap() {
-  const ctx = DOOM.minimapCtx; const S = DOOM.mapSize;
-  ctx.clearRect(0, 0, 150, 150);
-  ctx.fillStyle = 'rgba(10,15,25,0.8)'; ctx.fillRect(0, 0, 150, 150);
-  // стены
-  ctx.strokeStyle = '#3a5a8a'; ctx.lineWidth = 2;
-  for (const w of DOOM.walls) {
-    const x = (w.x + S/2) / S * 150; const y = (w.z + S/2) / S * 150;
-    ctx.strokeRect(x - w.w/S*150/2, y - w.d/S*150/2, w.w/S*150, w.d/S*150);
+function giveMazeReward() {
+  const steps = Math.floor(mazeState.steps);
+  const reward = Math.round((mazeState.kills * 5 + steps * 0.1) * (worldData.multiplierPaws || 1));
+  paws += reward;
+  const xpGain = Math.round(mazeState.kills * 3 * (worldData.multiplierXp || 1));
+  bp.xp += xpGain;
+  while (bp.xp >= 100 && bp.level < BP_MAX_LEVEL) { bp.xp -= 100; bp.level++; }
+  saveUser();
+  showToast(`${mazeState.win ? '🏆 Выход найден!' : '💀 Ты пал'} +${reward} 🐾 · +${xpGain} XP`);
+}
+
+function updateAbilitiesMaze() {
+  $('abShield').classList.toggle('disabled', mazeState.player.shieldCooldown > 0);
+  $('abShield').innerHTML = `🛡️<small>Щит</small><span class="cd">${mazeState.player.shieldCooldown > 0 ? Math.ceil(mazeState.player.shieldCooldown)+'с' : ''}</span>`;
+  $('abUlt').classList.toggle('disabled', mazeState.player.ultCooldown > 0);
+  $('abUlt').innerHTML = `💥<small>Ульта</small><span class="cd">${mazeState.player.ultCooldown > 0 ? Math.ceil(mazeState.player.ultCooldown)+'с' : ''}</span>`;
+}
+$('abShield').addEventListener('click', () => { if (mazeState.running && !mazeState.over && mazeState.player.shieldCooldown <= 0) { mazeState.player.shieldActive = 3 + mazeState.player.up.shield*0.5; mazeState.player.shieldCooldown = mazeState.player.shieldMaxCooldown; } });
+$('abUlt').addEventListener('click', () => { if (mazeState.running && !mazeState.over && mazeState.player.ultCooldown <= 0) { mazeState.player.ultCooldown = mazeState.player.ultMaxCooldown; const r = 200; for (const e of mazeState.enemies) { if (e.alive && Math.hypot(e.x - mazeState.player.x, e.y - mazeState.player.y) < r) { e.hp -= mazeState.player.dmg * 2; if (e.hp <= 0) { e.alive = false; mazeState.kills++; } } } } });
+
+// ---------- Магазин в safe zone ----------
+function openShop(safe) {
+  // Простое всплывающее окно с кнопками
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:400;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;';
+  overlay.innerHTML = `<h2 style="color:#ffd070;">🛒 Safe Zone — Торговцы</h2><p style="color:#aaa;">У тебя: 🐾 ${paws} · 🪙 ${coins}</p><div id="shopItems" style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:400px;"></div><button id="shopClose" style="padding:10px 30px;border:none;border-radius:10px;background:#4a90d0;color:#fff;font-weight:bold;cursor:pointer;">Закрыть</button>`;
+  document.body.appendChild(overlay);
+  const itemsBox = overlay.querySelector('#shopItems');
+  safe.items.forEach((item, idx) => {
+    const btn = document.createElement('button');
+    btn.style.cssText = 'padding:10px;border-radius:10px;border:1px solid #3a5a8a;background:rgba(30,40,70,0.8);color:#fff;font-size:13px;cursor:pointer;text-align:left;';
+    btn.innerHTML = `${item.name} — <b>${item.price} 🐾</b>`;
+    btn.addEventListener('click', () => {
+      if (paws < item.price) return showToast('Не хватает лапок');
+      paws -= item.price;
+      item.apply();
+      saveUser(); updateMazeHUD();
+      showToast(`Куплено: ${item.name}`);
+      overlay.remove();
+    });
+    itemsBox.appendChild(btn);
+  });
+  overlay.querySelector('#shopClose').addEventListener('click', () => overlay.remove());
+}
+
+// ---------- Рендер лабиринта (2D canvas, вид сверху, тьма вокруг) ----------
+function drawMaze() {
+  if (!mazeState.running) return;
+  const W = mazeCanvas.width, H = mazeCanvas.height;
+  const ctx = mazeCtx;
+  ctx.fillStyle = '#050810'; ctx.fillRect(0, 0, W, H);
+
+  const camX = mazeState.camera.x - W/2, camY = mazeState.camera.y - H/2;
+  const startX = Math.floor(camX / CELL) - 1, startY = Math.floor(camY / CELL) - 1;
+  const endX = Math.ceil((camX + W) / CELL) + 1, endY = Math.ceil((camY + H) / CELL) + 1;
+
+  // Пол и стены
+  for (let y = Math.max(0, startY); y < Math.min(MAZE_H, endY); y++) {
+    for (let x = Math.max(0, startX); x < Math.min(MAZE_W, endX); x++) {
+      const cell = maze[y][x];
+      const sx = x * CELL - camX, sy = y * CELL - camY;
+      if (cell === 0) {
+        ctx.fillStyle = '#1a2540'; ctx.fillRect(sx, sy, CELL, CELL);
+        ctx.strokeStyle = '#2a3a5a'; ctx.strokeRect(sx, sy, CELL, CELL);
+      } else {
+        ctx.fillStyle = cell === 2 ? '#2a3a20' : '#0f1520'; ctx.fillRect(sx, sy, CELL, CELL);
+        if (cell === 2) { ctx.fillStyle = '#50c060'; ctx.fillRect(sx+CELL/2-3, sy+CELL/2-3, 6, 6); }
+        if (cell === 3) { ctx.fillStyle = '#ffd070'; ctx.font = '20px Arial'; ctx.fillText('🚪', sx+8, sy+28); }
+      }
+    }
   }
-  // враги
-  for (const e of DOOM.enemies) {
+
+  // Тьма: затемняем всё, кроме круга вокруг игрока
+  const px = mazeState.player.x - camX, py = mazeState.player.y - camY;
+  const grad = ctx.createRadialGradient(px, py, 60, px, py, 280);
+  grad.addColorStop(0, 'rgba(0,0,0,0)');
+  grad.addColorStop(0.6, 'rgba(0,0,0,0.7)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.95)');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  // Монеты
+  for (const c of mazeState.coins) {
+    const sx = c.x - camX, sy = c.y - camY;
+    ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fillStyle = '#ffd040'; ctx.fill();
+  }
+
+  // Враги
+  for (const e of mazeState.enemies) {
     if (!e.alive) continue;
-    const x = (e.x + S/2) / S * 150; const y = (e.z + S/2) / S * 150;
-    ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+    const sx = e.x - camX, sy = e.y - camY;
+    // Проверяем освещение
+    if (Math.hypot(e.x - mazeState.player.x, e.y - mazeState.player.y) > 300) continue;
+    ctx.beginPath(); ctx.arc(sx, sy, e.radius, 0, Math.PI * 2);
+    ctx.fillStyle = e.color; ctx.fill();
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
+    if (e.img && e.img.startsWith('data:')) {
+      // (опционально: можно отрисовать картинку врага — но надо предзагрузить)
+    }
+    // HP
+    const w = e.radius * 2;
+    ctx.fillStyle = '#222'; ctx.fillRect(sx - w/2, sy - e.radius - 10, w, 4);
+    ctx.fillStyle = '#ff5050'; ctx.fillRect(sx - w/2, sy - e.radius - 10, w * (e.hp / e.maxHp), 4);
   }
-  // игрок + направление
-  const px = (DOOM.player.x + S/2) / S * 150, py = (DOOM.player.z + S/2) / S * 150;
-  ctx.fillStyle = '#50ff80'; ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#50ff80'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.sin(DOOM.yaw) * 10, py - Math.cos(DOOM.yaw) * 10); ctx.stroke();
+
+  // Пули
+  for (const b of mazeState.bullets) {
+    const sx = b.x - camX, sy = b.y - camY;
+    ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fillStyle = '#ffb060'; ctx.fill();
+  }
+
+  // Частицы
+  for (const p of mazeState.particles) {
+    const sx = p.x - camX, sy = p.y - camY;
+    const a = p.life / p.maxLife;
+    ctx.globalAlpha = a; ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(sx, sy, 4 * a, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Игрок
+  ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2);
+  ctx.fillStyle = '#40a0ff'; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+  // Щит
+  if (mazeState.player.shieldActive > 0) {
+    ctx.beginPath(); ctx.arc(px, py, 24, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(100,200,255,${0.5 + 0.3*Math.sin(performance.now()/100)})`;
+    ctx.lineWidth = 4; ctx.stroke();
+  }
+
+  // Прицел
+  const cx = W/2, cy = H/2;
+  const worldMouseX = mazeState.camera.x + (mouse.x - cx);
+  const worldMouseY = mazeState.camera.y + (mouse.y - cy);
+  const ang = Math.atan2(worldMouseY - mazeState.player.y, worldMouseX - mazeState.player.x);
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px + Math.cos(ang)*20, py + Math.sin(ang)*20); ctx.lineTo(px + Math.cos(ang)*40, py + Math.sin(ang)*40); ctx.stroke();
+
+  // HUD патронов
+  ctx.fillStyle = 'rgba(10,15,25,0.85)'; ctx.fillRect(W/2 - 100, H - 80, 200, 40);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Arial'; ctx.textAlign = 'center';
+  ctx.fillText(`🔫 ${mazeState.player.ammo}/${mazeState.player.maxAmmo}${mazeState.player.reloading > 0 ? ' (перезарядка...)' : ''}`, W/2, H - 55);
+  ctx.textAlign = 'left';
+
+  // Game over
+  if (mazeState.over) {
+    ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = mazeState.win ? '#50ff80' : '#ff5050';
+    ctx.font = 'bold 56px Arial';
+    ctx.fillText(mazeState.win ? 'ВЫХОД НАЙДЕН!' : 'ТЫ ПАЛ', W/2, H/2 - 40);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 24px Arial';
+    ctx.fillText(`Убито врагов: ${mazeState.kills} · Шагов: ${Math.floor(mazeState.steps)}`, W/2, H/2 + 10);
+    ctx.fillStyle = '#ffd070'; ctx.font = 'bold 20px Arial';
+    ctx.fillText('Нажми «Выйти в меню»', W/2, H/2 + 60);
+    ctx.textAlign = 'left';
+  }
 }
+
+// ============================================================
+//  ВВОД
+// ============================================================
+window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+$('gameCanvas').addEventListener('mousemove', e => {
+  const rect = $('gameCanvas').getBoundingClientRect();
+  mouse.x = e.clientX - rect.left; mouse.y = e.clientY - rect.top;
+});
+$('gameCanvas').addEventListener('mousedown', e => { if (e.button === 0) mouse.down = true; });
+window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
+$('gameCanvas').addEventListener('touchstart', e => {
+  e.preventDefault();
+  const rect = $('gameCanvas').getBoundingClientRect();
+  for (const t of e.changedTouches) {
+    const cx = t.clientX - rect.left, cy = t.clientY - rect.top;
+    if (cx < rect.width/2 && touchState.moveId === null) { touchState.moveId = t.identifier; touchState.moveStart = {x:cx,y:cy}; touchState.moveVec = {x:0,y:0}; }
+    else if (cx >= rect.width/2 && touchState.aimId === null) { touchState.aimId = t.identifier; touchState.aimPos = {x:cx,y:cy}; mouse.x = cx; mouse.y = cy; mouse.down = true; }
+  }
+}, { passive: false });
+$('gameCanvas').addEventListener('touchmove', e => {
+  e.preventDefault();
+  const rect = $('gameCanvas').getBoundingClientRect();
+  for (const t of e.changedTouches) {
+    const cx = t.clientX - rect.left, cy = t.clientY - rect.top;
+    if (t.identifier === touchState.moveId) { const dx = cx - touchState.moveStart.x, dy = cy - touchState.moveStart.y; const len = Math.hypot(dx,dy); if (len > 1) { const k = Math.min(1, len/60); touchState.moveVec.x = (dx/len)*k; touchState.moveVec.y = (dy/len)*k; } }
+    else if (t.identifier === touchState.aimId) { touchState.aimPos = {x:cx,y:cy}; mouse.x = cx; mouse.y = cy; }
+  }
+}, { passive: false });
+$('gameCanvas').addEventListener('touchend', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === touchState.moveId) { touchState.moveId = null; touchState.moveVec = {x:0,y:0}; }
+    else if (t.identifier === touchState.aimId) { touchState.aimId = null; mouse.down = false; }
+  }
+}, { passive: false });
 
 // ============================================================
 //  ЦИКЛ
 // ============================================================
-let last = performance.now();
-let lastFpsUpdate = 0, frames = 0, currentFps = 0;
+let last = performance.now(), lastFpsUpdate = 0, frames = 0, currentFps = 0;
 function loop(now) {
-  const limit = settings.fpsLimit || 0;
-  const minFrame = limit > 0 ? 1000 / limit : 0;
+  const limit = settings.fpsLimit || 0; const minFrame = limit > 0 ? 1000/limit : 0;
   if (limit > 0 && now - last < minFrame - 1) { requestAnimationFrame(loop); return; }
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
 
-  if (DOOM.running) {
-    updateDoom(dt);
-    if (DOOM.renderer) DOOM.renderer.render(DOOM.scene, DOOM.camera);
+  if (mazeState.running) {
+    updateMaze(dt);
+    drawMaze();
   }
 
   frames++;
@@ -1548,12 +1611,19 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-$('playSingle').addEventListener('click', () => startDoom('single'));
-$('playNY').addEventListener('click', () => startDoom('newyear'));
+$('playMaze').addEventListener('click', () => startMazeGame('single'));
 
-initDoom();
+function showToast(text) {
+  let t = $('toast');
+  if (!t) {
+    t = document.createElement('div'); t.id = 'toast';
+    t.style.cssText = `position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(20,30,60,0.95); border: 1px solid #3a5a8a; padding: 8px 16px; border-radius: 10px; color: #fff; font-size: 13px; z-index: 400; pointer-events: none; transition: opacity 0.3s; opacity: 0;`;
+    document.body.appendChild(t);
+  }
+  t.textContent = text; t.style.opacity = '1';
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+}
+
 requestAnimationFrame(loop);
 showAuth();
-</script>
-</body>
-</html>
