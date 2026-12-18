@@ -170,8 +170,6 @@
     background: rgba(0,0,0,0.6); border-radius: 6px; padding: 4px 8px;
     font-size: 11px; color: #a0ffa0; font-family: monospace; display: none; }
   #fpsHud.show { display: block; }
-
-  /* DOOM/Maze HUD */
   #mazeHud { position: fixed; inset: 0; z-index: 85; pointer-events: none; display: none; }
   #mazeHud.show { display: block; }
   .maze-top { position: fixed; top: 50px; left: 10px; right: 10px; display: flex; justify-content: space-between; z-index: 86; }
@@ -549,12 +547,12 @@
 <div id="joyKnob"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>// ============================================================
+<script>
+// ============================================================
 //  КОНФИГ
 // ============================================================
 const HERO_IMGS = { common:['',''],rare:['',''],epic:['',''],mythic:['',''],legendary:[''],mega:[''],godly:['',''],exclusive:[''] };
 const ENEMY_IMGS = { common:'',rare:'',epic:'',mythic:'',legendary:'',mega:'',godly:'',exclusive:'' };
-
 const RARITY = {
   common:{name:'Common',color:'#c8c8c8',upgradeCost:10},
   rare:{name:'Rare',color:'#50a0ff',upgradeCost:25},
@@ -572,12 +570,9 @@ const HERO_STATS = {
   godly:{dmg:80,range:320,rate:2.0,hp:350}, exclusive:{dmg:65,range:300,rate:1.8,hp:300}
 };
 const ENEMY_CONFIG = {
-  common:{waves:10,hp:30,speed:90,dmg:8,reward:15},
-  rare:{waves:10,hp:45,speed:100,dmg:10,reward:25},
-  epic:{waves:8,hp:60,speed:110,dmg:12,reward:40},
-  mythic:{waves:5,hp:80,speed:120,dmg:15,reward:60},
-  legendary:{waves:5,hp:110,speed:130,dmg:18,reward:90},
-  mega:{waves:5,hp:160,speed:140,dmg:22,reward:140},
+  common:{waves:10,hp:30,speed:90,dmg:8,reward:15}, rare:{waves:10,hp:45,speed:100,dmg:10,reward:25},
+  epic:{waves:8,hp:60,speed:110,dmg:12,reward:40}, mythic:{waves:5,hp:80,speed:120,dmg:15,reward:60},
+  legendary:{waves:5,hp:110,speed:130,dmg:18,reward:90}, mega:{waves:5,hp:160,speed:140,dmg:22,reward:140},
   godly:{waves:5,hp:220,speed:150,dmg:28,reward:220}
 };
 const ABILITY_BASE_COSTS = { dmg:5, speed:5, shield:12, ult:20 };
@@ -591,29 +586,12 @@ const CASES = {
   godly:{price:700,emoji:'🌌',chances:{common:0,rare:0,epic:0,mythic:10,legendary:25,mega:35,godly:30}}
 };
 const BP_MAX_LEVEL = 30;
-
-const FRAMES = [
-  {id:'frame_common',name:'Серая рамка',price:100,color:'#c8c8c8'},
-  {id:'frame_blue',name:'Синяя рамка',price:300,color:'#50a0ff'},
-  {id:'frame_purple',name:'Фиолетовая рамка',price:600,color:'#b450ff'},
-  {id:'frame_gold',name:'Золотая рамка',price:1500,color:'#ffc828'},
-  {id:'frame_rainbow',name:'Радужная рамка',price:5000,color:'#ff3050'}
-];
-const TITLES = [
-  {id:'title_novice',name:'Новичок',price:100},
-  {id:'title_pro',name:'Про',price:500},
-  {id:'title_legend',name:'Легенда',price:2000},
-  {id:'title_god',name:'Бог',price:10000}
-];
-const MAPS = [
-  {key:'arena',name:'Арена',desc:'Классическая'},
-  {key:'forest',name:'Лес',desc:'Деревья'},
-  {key:'cave',name:'Пещера',desc:'Тёмная'},
-  {key:'snow',name:'Снежная',desc:'Новогодняя'}
-];
+const FRAMES = [{id:'frame_common',name:'Серая рамка',price:100,color:'#c8c8c8'},{id:'frame_blue',name:'Синяя рамка',price:300,color:'#50a0ff'},{id:'frame_purple',name:'Фиолетовая рамка',price:600,color:'#b450ff'},{id:'frame_gold',name:'Золотая рамка',price:1500,color:'#ffc828'},{id:'frame_rainbow',name:'Радужная рамка',price:5000,color:'#ff3050'}];
+const TITLES = [{id:'title_novice',name:'Новичок',price:100},{id:'title_pro',name:'Про',price:500},{id:'title_legend',name:'Легенда',price:2000},{id:'title_god',name:'Бог',price:10000}];
+const MAPS = [{key:'arena',name:'Арена',desc:'Классическая'},{key:'forest',name:'Лес',desc:'Деревья'},{key:'cave',name:'Пещера',desc:'Тёмная'},{key:'snow',name:'Снежная',desc:'Новогодняя'}];
 
 // ============================================================
-//  СОСТОЯНИЕ (как было)
+//  СОСТОЯНИЕ
 // ============================================================
 let currentNick = null, currentUser = null;
 let paws = 0, coins = 50, cones = 0;
@@ -629,11 +607,7 @@ try { settings = { ...settings, ...JSON.parse(localStorage.getItem('paw_settings
 function saveSettings(){ try { localStorage.setItem('paw_settings', JSON.stringify(settings)); } catch(e){} }
 
 async function api(path, body) {
-  const res = await fetch(path, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'Content-Type':'application/json' },
-    body: body ? JSON.stringify(body) : undefined
-  });
+  const res = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type':'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
   return data;
@@ -693,10 +667,7 @@ $('authSwitch').addEventListener('click', () => {
   $('authSwitch').textContent = authMode === 'login' ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти';
   $('authMsg').textContent = '';
 });
-function showAuth() {
-  $('auth').style.display = 'flex'; $('menu').style.display = 'none';
-  $('adminBtn').classList.remove('show'); $('notifBtn').classList.remove('show');
-}
+function showAuth() { $('auth').style.display = 'flex'; $('menu').style.display = 'none'; $('adminBtn').classList.remove('show'); $('notifBtn').classList.remove('show'); }
 async function showMenu() {
   await loadImages(); await loadWorld();
   $('auth').style.display = 'none'; $('menu').style.display = 'flex';
@@ -719,8 +690,7 @@ $('registerBtn').addEventListener('click', register);
 $('logoutBtn').addEventListener('click', async () => { await saveUser(); currentNick = null; currentUser = null; showAuth(); });
 
 // ============================================================
-//  МЕНЮ / КЕЙСЫ / БП / РЫНОК / ДРУЗЬЯ / ЧАТ / ДЕВБЛОГ / НАСТРОЙКИ / ТИКЕТЫ
-//  (упрощённо — всё работает как раньше, плюс новые обработчики ниже)
+//  МЕНЮ / КЕЙСЫ / БП / ДРУЗЬЯ / ЧАТ / НАСТРОЙКИ
 // ============================================================
 function makeHeroPreview(rarity, index) {
   const src = HERO_IMGS[rarity]?.[index];
@@ -806,11 +776,7 @@ function renderUpgrades() {
     btn.style.width = '100%'; btn.style.maxWidth = '300px'; btn.style.padding = '8px';
     btn.textContent = `${ABILITY_NAMES[ab]} · ур. ${up[ab]} → ${up[ab]+1} (🪙 ${cost})`;
     btn.disabled = coins < cost;
-    btn.addEventListener('click', () => {
-      if (coins < cost) return; coins -= cost;
-      heroUpgrades[key] = { ...up, [ab]: up[ab] + 1 };
-      saveUser(); renderMenu(); showToast(`${ABILITY_NAMES[ab]} улучшено!`);
-    });
+    btn.addEventListener('click', () => { if (coins < cost) return; coins -= cost; heroUpgrades[key] = { ...up, [ab]: up[ab] + 1 }; saveUser(); renderMenu(); showToast(`${ABILITY_NAMES[ab]} улучшено!`); });
     btns.appendChild(btn);
   }
 }
@@ -853,18 +819,6 @@ document.querySelectorAll('.top-tab').forEach(tab => {
     tab.classList.add('active');
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     $('tab-' + tab.dataset.tab).classList.add('active');
-    const t = tab.dataset.tab;
-    if (t === 'friends') loadFriends();
-    if (t === 'market') loadMarket();
-    if (t === 'profile') { loadLeaderboard(); loadAdmins(); }
-    if (t === 'devlog') { loadDevlog(); loadSeasons(); }
-    if (t === 'upgrades') renderUpgrades();
-    if (t === 'settings') renderSettings();
-    if (t === 'quests') renderQuests();
-    if (t === 'achievements') renderAchievements();
-    if (t === 'cosmetics') renderCosmetics();
-    if (t === 'daily') renderDaily();
-    if (t === 'maps') renderMaps();
   });
 });
 document.querySelectorAll('.sub-tab').forEach(sub => {
@@ -930,7 +884,7 @@ $('buySpeedBoost').addEventListener('click', () => { if (paws < 150) return; paw
 $('buyTree').addEventListener('click', () => { if (paws < 50) return; paws -= 50; bonusDamageMultiplier *= 1.5; saveUser(); renderMenu(); showToast('🎄 Ёлка: +50% урон!'); });
 $('buyRocket').addEventListener('click', () => { if (paws < 100) return; paws -= 100; bonusDamageMultiplier *= 2.0; saveUser(); renderMenu(); showToast('🚀 Ракета: +100% урон!'); });
 
-async function loadMarket(){ /* как раньше — упрощённо */ try { const d = await api('/api/market'); const box = $('marketLots'); box.innerHTML=''; if(!d.lots.length) box.innerHTML='<p style="color:#888;text-align:center;">Пусто</p>'; } catch(e){} }
+async function loadMarket(){ try { const d = await api('/api/market'); const box = $('marketLots'); box.innerHTML=''; if(!d.lots.length) box.innerHTML='<p style="color:#888;text-align:center;">Пусто</p>'; } catch(e){} }
 async function loadNotifications(){ if(!currentNick)return; try { const d = await api('/api/notifications/'+encodeURIComponent(currentNick)); const list=d.notifications||[]; const unread=list.filter(n=>!n.read).length; $('notifBtn').textContent = unread>0?`🔔 ${unread}`:'🔔'; const box=$('notifList'); box.innerHTML=''; list.forEach(n=>{const row=document.createElement('div'); row.style.cssText='background:rgba(30,40,70,0.6);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;'; row.textContent=n.text; box.appendChild(row);}); } catch(e){} }
 $('notifBtn').addEventListener('click', async () => { $('notifPanel').classList.add('show'); await loadNotifications(); try{ await api('/api/notifications/read',{nick:currentNick}); }catch(e){} $('notifBtn').textContent='🔔'; });
 $('notifClose').addEventListener('click', () => $('notifPanel').classList.remove('show'));
@@ -953,14 +907,8 @@ let currentPing = 0;
 async function pingServer(){ try{ const start=performance.now(); await fetch('/api/ping'); currentPing=Math.round(performance.now()-start); }catch(e){ currentPing=0; } }
 function startPingTimer(){ pingServer(); setInterval(pingServer,5000); setInterval(()=>{ $('pingDisplay').textContent=`📶 Пинг: ${currentPing} мс`; },1000); }
 
-async function renderDaily(){ /* ... */ }
-async function renderQuests(){ /* ... */ }
-async function renderAchievements(){ /* ... */ }
-function renderCosmetics(){ /* ... */ }
-function renderMaps(){ /* ... */ }
-
 // ============================================================
-//  ЗВУК (Web Audio API) — дробовик + музыка Ultrakill-стиля
+//  ЗВУК (Web Audio API) — дробовик + музыка
 // ============================================================
 let audioCtx = null, musicGain = null, sfxGain = null, musicTimer = null;
 function initAudio() {
@@ -971,7 +919,6 @@ function initAudio() {
 }
 function playShotgun() {
   if (!settings.sound || !audioCtx) return;
-  // Шум + низкий панч
   const dur = 0.25;
   const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -980,7 +927,6 @@ function playShotgun() {
   const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 1800;
   const g = audioCtx.createGain(); g.gain.setValueAtTime(1, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
   noise.connect(filter); filter.connect(g); g.connect(sfxGain); noise.start();
-  // Низкий панч
   const osc = audioCtx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(90, audioCtx.currentTime);
   osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.15);
   const og = audioCtx.createGain(); og.gain.setValueAtTime(0.6, audioCtx.currentTime); og.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
@@ -1007,7 +953,6 @@ function playEnemyDeath() {
   const g = audioCtx.createGain(); g.gain.setValueAtTime(0.3, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
   osc.connect(g); g.connect(sfxGain); osc.start(); osc.stop(audioCtx.currentTime + 0.3);
 }
-// Музыка Ultrakill-стиля — 4-битный бас + ударные, зациклено
 let musicStep = 0;
 const bassPattern = [55, 55, 65, 55, 73, 55, 65, 55, 55, 55, 82, 55, 73, 65, 55, 55];
 const kickPattern = [1,0,1,0,1,0,1,1, 1,0,1,0,1,0,1,0];
@@ -1015,21 +960,18 @@ const snarePattern = [0,0,1,0,0,0,1,0, 0,0,1,0,0,0,1,0];
 function startMusic() {
   if (!settings.music || !audioCtx || musicTimer) return;
   musicStep = 0;
-  const stepDur = 0.13; // ~BPM 115
+  const stepDur = 0.13;
   musicTimer = setInterval(() => {
     if (!settings.music) { stopMusic(); return; }
     const t = audioCtx.currentTime;
-    // Бас
     const osc = audioCtx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = bassPattern[musicStep % bassPattern.length];
     const g = audioCtx.createGain(); g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + stepDur);
     osc.connect(g); g.connect(musicGain); osc.start(t); osc.stop(t + stepDur);
-    // Kick
     if (kickPattern[musicStep % kickPattern.length]) {
       const k = audioCtx.createOscillator(); k.type = 'sine'; k.frequency.setValueAtTime(120, t); k.frequency.exponentialRampToValueAtTime(40, t + 0.1);
       const kg = audioCtx.createGain(); kg.gain.setValueAtTime(0.4, t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
       k.connect(kg); kg.connect(musicGain); k.start(t); k.stop(t + 0.12);
     }
-    // Snare (шум)
     if (snarePattern[musicStep % snarePattern.length]) {
       const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.08, audioCtx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -1046,10 +988,10 @@ function stopMusic() { if (musicTimer) { clearInterval(musicTimer); musicTimer =
 // ============================================================
 //  ЛАБИРИНТ (2D TOP-DOWN)
 // ============================================================
-const CELL = 40;       // размер клетки
-const MAZE_W = 65, MAZE_H = 65;  // размер лабиринта (клеток) — большой
+const CELL = 40;
+const MAZE_W = 65, MAZE_H = 65;
 let mazeCanvas, mazeCtx;
-let maze = [];         // 0 = стена, 1 = пол, 2 = safe zone, 3 = выход
+let maze = [];
 let mazeState = {
   running: false, over: false, win: false,
   player: { x: 0, y: 0, hp: 100, maxHp: 100, dmg: 15, fireRate: 1.2, fireCool: 0, invuln: 0, speed: 140,
@@ -1057,21 +999,15 @@ let mazeState = {
     up: { dmg:0, speed:0, shield:0, ult:0 }, weapon: 'shotgun', ammo: 8, maxAmmo: 8, reloading: 0 },
   enemies: [], bullets: [], coins: [], particles: [], safes: [], exit: null,
   camera: { x: 0, y: 0 },
-  steps: 0, nextSafeStep: 500, wave: 0, kills: 0, mode: 'single',
-  time: 0, enemySpawnTimer: 0
+  steps: 0, nextSafeStep: 500, wave: 0, kills: 0, mode: 'single', time: 0, enemySpawnTimer: 0
 };
 const keys = {};
 let mouse = { x: 0, y: 0, down: false };
 let touchState = { moveId: null, moveStart: {x:0,y:0}, moveVec: {x:0,y:0}, aimId: null, aimPos: {x:0,y:0} };
 
 function generateMaze() {
-  // Простая генерация: все стены, затем DFS-проход (recursive backtracker)
   maze = [];
-  for (let y = 0; y < MAZE_H; y++) {
-    const row = [];
-    for (let x = 0; x < MAZE_W; x++) row.push(0);
-    maze.push(row);
-  }
+  for (let y = 0; y < MAZE_H; y++) { const row = []; for (let x = 0; x < MAZE_W; x++) row.push(0); maze.push(row); }
   const stack = [];
   const startX = 1, startY = 1;
   maze[startY][startX] = 1;
@@ -1086,42 +1022,33 @@ function generateMaze() {
     }
     if (neighbors.length === 0) { stack.pop(); continue; }
     const n = neighbors[Math.floor(Math.random()*neighbors.length)];
-    // Пробиваем стену между
     maze[cur.y + n.dy/2][cur.x + n.dx/2] = 1;
     maze[n.y][n.x] = 1;
     stack.push({x:n.x, y:n.y});
   }
-  // Убираем часть стен для создания петель (более открытый лабиринт)
   for (let i = 0; i < 200; i++) {
     const x = Math.floor(Math.random() * (MAZE_W-2)) + 1;
     const y = Math.floor(Math.random() * (MAZE_H-2)) + 1;
     if (maze[y][x] === 0) maze[y][x] = 1;
   }
-  // Выход — в случайной комнате (далеко от старта)
   let exitX, exitY;
-  do {
-    exitX = Math.floor(Math.random() * (MAZE_W-4)) + 2;
-    exitY = Math.floor(Math.random() * (MAZE_H-4)) + 2;
-  } while (maze[exitY][exitX] !== 1 || (Math.abs(exitX - 1) + Math.abs(exitY - 1)) < 40);
+  do { exitX = Math.floor(Math.random() * (MAZE_W-4)) + 2; exitY = Math.floor(Math.random() * (MAZE_H-4)) + 2; }
+  while (maze[exitY][exitX] !== 1 || (Math.abs(exitX - 1) + Math.abs(exitY - 1)) < 40);
   maze[exitY][exitX] = 3;
   mazeState.exit = { x: exitX, y: exitY };
-  // Safe zones — через каждые 500 шагов
+  mazeState.safes = [];
   for (let i = 0; i < 5; i++) {
     let sx, sy;
-    do {
-      sx = Math.floor(Math.random() * (MAZE_W-4)) + 2;
-      sy = Math.floor(Math.random() * (MAZE_H-4)) + 2;
-    } while (maze[sy][sx] !== 1 || Math.abs(sx - 1) + Math.abs(sy - 1) < 15);
+    do { sx = Math.floor(Math.random() * (MAZE_W-4)) + 2; sy = Math.floor(Math.random() * (MAZE_H-4)) + 2; }
+    while (maze[sy][sx] !== 1 || Math.abs(sx - 1) + Math.abs(sy - 1) < 15);
     maze[sy][sx] = 2;
     mazeState.safes.push({ x: sx, y: sy, visited: false, items: generateShopItems() });
   }
-  // Старт игрока
   mazeState.player.x = startX * CELL + CELL/2;
   mazeState.player.y = startY * CELL + CELL/2;
   mazeState.camera.x = mazeState.player.x;
   mazeState.camera.y = mazeState.player.y;
   mazeState.steps = 0;
-  mazeState.nextSafeStep = 500;
 }
 
 function generateShopItems() {
@@ -1136,7 +1063,6 @@ function generateShopItems() {
 }
 
 function spawnEnemyMaze() {
-  // Спавним врагов в случайных местах (не в стенах, не рядом с игроком)
   for (let tries = 0; tries < 20; tries++) {
     const x = Math.floor(Math.random() * (MAZE_W-2)) + 1;
     const y = Math.floor(Math.random() * (MAZE_H-2)) + 1;
@@ -1153,7 +1079,6 @@ function spawnEnemyMaze() {
       color: RARITY[rarity].color, img: ENEMY_IMGS[rarity], shootCool: 2
     };
     mazeState.enemies.push(enemy);
-    // Если Godly/Mega — спавнит двух меньших
     if (rarity === 'godly' || rarity === 'mega') {
       for (let i = 0; i < 2; i++) {
         const r2 = rarity === 'godly' ? 'mega' : 'legendary';
@@ -1240,12 +1165,10 @@ function isWalkable(px, py) {
   return maze[cy][cx] === 1 || maze[cy][cx] === 2 || maze[cy][cx] === 3;
 }
 
-// ---------- Обновление и рендер лабиринта ----------
 function updateMaze(dt) {
   if (!mazeState.running || mazeState.over) return;
   mazeState.time += dt;
 
-  // Движение
   let mx = 0, my = 0;
   if (keys['w'] || keys['arrowup'] || keys['ц']) my -= 1;
   if (keys['s'] || keys['arrowdown'] || keys['ы']) my += 1;
@@ -1263,20 +1186,17 @@ function updateMaze(dt) {
     mazeState.steps += Math.hypot(mx*speed*dt, my*speed*dt) / CELL;
   }
 
-  // Прицел (мышь)
   const cx = mazeCanvas.width / 2, cy = mazeCanvas.height / 2;
   const worldMouseX = mazeState.camera.x + (mouse.x - cx);
   const worldMouseY = mazeState.camera.y + (mouse.y - cy);
   const angle = Math.atan2(worldMouseY - mazeState.player.y, worldMouseX - mazeState.player.x);
 
-  // Стрельба
   mazeState.player.fireCool -= dt;
   if (mazeState.player.reloading > 0) {
     mazeState.player.reloading -= dt;
     if (mazeState.player.reloading <= 0) mazeState.player.ammo = mazeState.player.maxAmmo;
   }
   if (mouse.down && mazeState.player.fireCool <= 0 && mazeState.player.ammo > 0 && mazeState.player.reloading <= 0) {
-    // Дробовик — 5 дробинок
     for (let i = 0; i < 5; i++) {
       const spread = (Math.random() - 0.5) * 0.4;
       mazeState.bullets.push({
@@ -1288,26 +1208,22 @@ function updateMaze(dt) {
     mazeState.player.ammo--;
     mazeState.player.fireCool = 0.6;
     playShotgun();
-    // Отдача камеры
     mazeState.camera.x -= Math.cos(angle) * 5;
     mazeState.camera.y -= Math.sin(angle) * 5;
     if (mazeState.player.ammo <= 0) { mazeState.player.reloading = 1.5; }
   }
 
-  // Кулдауны
   if (mazeState.player.invuln > 0) mazeState.player.invuln -= dt;
   if (mazeState.player.shieldActive > 0) mazeState.player.shieldActive -= dt;
   if (mazeState.player.shieldCooldown > 0) mazeState.player.shieldCooldown -= dt;
   if (mazeState.player.ultCooldown > 0) mazeState.player.ultCooldown -= dt;
 
-  // Спавн врагов
   mazeState.enemySpawnTimer -= dt;
   if (mazeState.enemySpawnTimer <= 0 && mazeState.enemies.length < 25) {
     spawnEnemyMaze();
     mazeState.enemySpawnTimer = Math.max(1.5, 4 - mazeState.time / 30);
   }
 
-  // Враги
   for (const e of mazeState.enemies) {
     if (!e.alive) continue;
     const dx = mazeState.player.x - e.x, dy = mazeState.player.y - e.y;
@@ -1324,7 +1240,6 @@ function updateMaze(dt) {
   }
   mazeState.enemies = mazeState.enemies.filter(e => e.alive);
 
-  // Пули
   for (const b of mazeState.bullets) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (b.life <= 0 || !isWalkable(b.x, b.y)) { b.alive = false; continue; }
@@ -1335,9 +1250,7 @@ function updateMaze(dt) {
         if (e.hp <= 0) {
           e.alive = false; mazeState.kills++;
           playEnemyDeath();
-          // Монеты
           for (let i = 0; i < 2; i++) mazeState.coins.push({ x: e.x + (Math.random()-0.5)*20, y: e.y + (Math.random()-0.5)*20, life: 10 });
-          // Частицы
           for (let i = 0; i < 5; i++) mazeState.particles.push({ x: e.x, y: e.y, vx: (Math.random()-0.5)*200, vy: (Math.random()-0.5)*200, life: 0.4, maxLife: 0.4, color: e.color });
         }
         b.alive = false; break;
@@ -1346,7 +1259,6 @@ function updateMaze(dt) {
   }
   mazeState.bullets = mazeState.bullets.filter(b => b.alive);
 
-  // Монеты
   for (const c of mazeState.coins) {
     c.life -= dt;
     if (Math.hypot(c.x - mazeState.player.x, c.y - mazeState.player.y) < 30) {
@@ -1355,27 +1267,22 @@ function updateMaze(dt) {
   }
   mazeState.coins = mazeState.coins.filter(c => c.alive !== false && c.life > 0);
 
-  // Частицы
   for (const p of mazeState.particles) { p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt; }
   mazeState.particles = mazeState.particles.filter(p => p.life > 0);
 
-  // Проверка safe zone
   const pcx = Math.floor(mazeState.player.x / CELL), pcy = Math.floor(mazeState.player.y / CELL);
   for (const s of mazeState.safes) {
     if (!s.visited && Math.abs(s.x - pcx) <= 1 && Math.abs(s.y - pcy) <= 1) {
       s.visited = true;
-      // Открываем магазин
       openShop(s);
     }
   }
 
-  // Проверка выхода
   if (mazeState.exit && Math.abs(mazeState.exit.x - pcx) <= 1 && Math.abs(mazeState.exit.y - pcy) <= 1) {
     mazeState.over = true; mazeState.win = true;
     giveMazeReward();
   }
 
-  // Камера — следует за игроком
   mazeState.camera.x += (mazeState.player.x - mazeState.camera.x) * 0.15;
   mazeState.camera.y += (mazeState.player.y - mazeState.camera.y) * 0.15;
 
@@ -1410,141 +1317,76 @@ function updateAbilitiesMaze() {
 $('abShield').addEventListener('click', () => { if (mazeState.running && !mazeState.over && mazeState.player.shieldCooldown <= 0) { mazeState.player.shieldActive = 3 + mazeState.player.up.shield*0.5; mazeState.player.shieldCooldown = mazeState.player.shieldMaxCooldown; } });
 $('abUlt').addEventListener('click', () => { if (mazeState.running && !mazeState.over && mazeState.player.ultCooldown <= 0) { mazeState.player.ultCooldown = mazeState.player.ultMaxCooldown; const r = 200; for (const e of mazeState.enemies) { if (e.alive && Math.hypot(e.x - mazeState.player.x, e.y - mazeState.player.y) < r) { e.hp -= mazeState.player.dmg * 2; if (e.hp <= 0) { e.alive = false; mazeState.kills++; } } } } });
 
-// ---------- Магазин в safe zone ----------
 function openShop(safe) {
-  // Простое всплывающее окно с кнопками
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;z-index:400;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;';
   overlay.innerHTML = `<h2 style="color:#ffd070;">🛒 Safe Zone — Торговцы</h2><p style="color:#aaa;">У тебя: 🐾 ${paws} · 🪙 ${coins}</p><div id="shopItems" style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:400px;"></div><button id="shopClose" style="padding:10px 30px;border:none;border-radius:10px;background:#4a90d0;color:#fff;font-weight:bold;cursor:pointer;">Закрыть</button>`;
   document.body.appendChild(overlay);
   const itemsBox = overlay.querySelector('#shopItems');
-  safe.items.forEach((item, idx) => {
+  safe.items.forEach((item) => {
     const btn = document.createElement('button');
     btn.style.cssText = 'padding:10px;border-radius:10px;border:1px solid #3a5a8a;background:rgba(30,40,70,0.8);color:#fff;font-size:13px;cursor:pointer;text-align:left;';
     btn.innerHTML = `${item.name} — <b>${item.price} 🐾</b>`;
     btn.addEventListener('click', () => {
       if (paws < item.price) return showToast('Не хватает лапок');
-      paws -= item.price;
-      item.apply();
-      saveUser(); updateMazeHUD();
-      showToast(`Куплено: ${item.name}`);
-      overlay.remove();
+      paws -= item.price; item.apply(); saveUser(); updateMazeHUD();
+      showToast(`Куплено: ${item.name}`); overlay.remove();
     });
     itemsBox.appendChild(btn);
   });
   overlay.querySelector('#shopClose').addEventListener('click', () => overlay.remove());
 }
 
-// ---------- Рендер лабиринта (2D canvas, вид сверху, тьма вокруг) ----------
 function drawMaze() {
   if (!mazeState.running) return;
   const W = mazeCanvas.width, H = mazeCanvas.height;
   const ctx = mazeCtx;
   ctx.fillStyle = '#050810'; ctx.fillRect(0, 0, W, H);
-
   const camX = mazeState.camera.x - W/2, camY = mazeState.camera.y - H/2;
   const startX = Math.floor(camX / CELL) - 1, startY = Math.floor(camY / CELL) - 1;
   const endX = Math.ceil((camX + W) / CELL) + 1, endY = Math.ceil((camY + H) / CELL) + 1;
-
-  // Пол и стены
   for (let y = Math.max(0, startY); y < Math.min(MAZE_H, endY); y++) {
     for (let x = Math.max(0, startX); x < Math.min(MAZE_W, endX); x++) {
       const cell = maze[y][x];
       const sx = x * CELL - camX, sy = y * CELL - camY;
-      if (cell === 0) {
-        ctx.fillStyle = '#1a2540'; ctx.fillRect(sx, sy, CELL, CELL);
-        ctx.strokeStyle = '#2a3a5a'; ctx.strokeRect(sx, sy, CELL, CELL);
-      } else {
-        ctx.fillStyle = cell === 2 ? '#2a3a20' : '#0f1520'; ctx.fillRect(sx, sy, CELL, CELL);
-        if (cell === 2) { ctx.fillStyle = '#50c060'; ctx.fillRect(sx+CELL/2-3, sy+CELL/2-3, 6, 6); }
-        if (cell === 3) { ctx.fillStyle = '#ffd070'; ctx.font = '20px Arial'; ctx.fillText('🚪', sx+8, sy+28); }
-      }
+      if (cell === 0) { ctx.fillStyle = '#1a2540'; ctx.fillRect(sx, sy, CELL, CELL); ctx.strokeStyle = '#2a3a5a'; ctx.strokeRect(sx, sy, CELL, CELL); }
+      else { ctx.fillStyle = cell === 2 ? '#2a3a20' : '#0f1520'; ctx.fillRect(sx, sy, CELL, CELL); if (cell === 2) { ctx.fillStyle = '#50c060'; ctx.fillRect(sx+CELL/2-3, sy+CELL/2-3, 6, 6); } if (cell === 3) { ctx.fillStyle = '#ffd070'; ctx.font = '20px Arial'; ctx.fillText('🚪', sx+8, sy+28); } }
     }
   }
-
-  // Тьма: затемняем всё, кроме круга вокруг игрока
   const px = mazeState.player.x - camX, py = mazeState.player.y - camY;
   const grad = ctx.createRadialGradient(px, py, 60, px, py, 280);
-  grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(0.6, 'rgba(0,0,0,0.7)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.95)');
+  grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(0.6, 'rgba(0,0,0,0.7)'); grad.addColorStop(1, 'rgba(0,0,0,0.95)');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-
-  // Монеты
-  for (const c of mazeState.coins) {
-    const sx = c.x - camX, sy = c.y - camY;
-    ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fillStyle = '#ffd040'; ctx.fill();
-  }
-
-  // Враги
+  for (const c of mazeState.coins) { const sx = c.x - camX, sy = c.y - camY; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fillStyle = '#ffd040'; ctx.fill(); }
   for (const e of mazeState.enemies) {
     if (!e.alive) continue;
-    const sx = e.x - camX, sy = e.y - camY;
-    // Проверяем освещение
     if (Math.hypot(e.x - mazeState.player.x, e.y - mazeState.player.y) > 300) continue;
-    ctx.beginPath(); ctx.arc(sx, sy, e.radius, 0, Math.PI * 2);
-    ctx.fillStyle = e.color; ctx.fill();
+    const sx = e.x - camX, sy = e.y - camY;
+    ctx.beginPath(); ctx.arc(sx, sy, e.radius, 0, Math.PI * 2); ctx.fillStyle = e.color; ctx.fill();
     ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
-    if (e.img && e.img.startsWith('data:')) {
-      // (опционально: можно отрисовать картинку врага — но надо предзагрузить)
-    }
-    // HP
-    const w = e.radius * 2;
-    ctx.fillStyle = '#222'; ctx.fillRect(sx - w/2, sy - e.radius - 10, w, 4);
-    ctx.fillStyle = '#ff5050'; ctx.fillRect(sx - w/2, sy - e.radius - 10, w * (e.hp / e.maxHp), 4);
+    const w = e.radius * 2; ctx.fillStyle = '#222'; ctx.fillRect(sx - w/2, sy - e.radius - 10, w, 4); ctx.fillStyle = '#ff5050'; ctx.fillRect(sx - w/2, sy - e.radius - 10, w * (e.hp / e.maxHp), 4);
   }
-
-  // Пули
-  for (const b of mazeState.bullets) {
-    const sx = b.x - camX, sy = b.y - camY;
-    ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fillStyle = '#ffb060'; ctx.fill();
-  }
-
-  // Частицы
-  for (const p of mazeState.particles) {
-    const sx = p.x - camX, sy = p.y - camY;
-    const a = p.life / p.maxLife;
-    ctx.globalAlpha = a; ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(sx, sy, 4 * a, 0, Math.PI * 2); ctx.fill();
-  }
+  for (const b of mazeState.bullets) { const sx = b.x - camX, sy = b.y - camY; ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fillStyle = '#ffb060'; ctx.fill(); }
+  for (const p of mazeState.particles) { const sx = p.x - camX, sy = p.y - camY; const a = p.life / p.maxLife; ctx.globalAlpha = a; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(sx, sy, 4 * a, 0, Math.PI * 2); ctx.fill(); }
   ctx.globalAlpha = 1;
-
-  // Игрок
-  ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2);
-  ctx.fillStyle = '#40a0ff'; ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
-  // Щит
-  if (mazeState.player.shieldActive > 0) {
-    ctx.beginPath(); ctx.arc(px, py, 24, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(100,200,255,${0.5 + 0.3*Math.sin(performance.now()/100)})`;
-    ctx.lineWidth = 4; ctx.stroke();
-  }
-
-  // Прицел
+  ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2); ctx.fillStyle = '#40a0ff'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+  if (mazeState.player.shieldActive > 0) { ctx.beginPath(); ctx.arc(px, py, 24, 0, Math.PI * 2); ctx.strokeStyle = `rgba(100,200,255,${0.5 + 0.3*Math.sin(performance.now()/100)})`; ctx.lineWidth = 4; ctx.stroke(); }
   const cx = W/2, cy = H/2;
-  const worldMouseX = mazeState.camera.x + (mouse.x - cx);
-  const worldMouseY = mazeState.camera.y + (mouse.y - cy);
+  const worldMouseX = mazeState.camera.x + (mouse.x - cx), worldMouseY = mazeState.camera.y + (mouse.y - cy);
   const ang = Math.atan2(worldMouseY - mazeState.player.y, worldMouseX - mazeState.player.x);
   ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(px + Math.cos(ang)*20, py + Math.sin(ang)*20); ctx.lineTo(px + Math.cos(ang)*40, py + Math.sin(ang)*40); ctx.stroke();
-
-  // HUD патронов
   ctx.fillStyle = 'rgba(10,15,25,0.85)'; ctx.fillRect(W/2 - 100, H - 80, 200, 40);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Arial'; ctx.textAlign = 'center';
   ctx.fillText(`🔫 ${mazeState.player.ammo}/${mazeState.player.maxAmmo}${mazeState.player.reloading > 0 ? ' (перезарядка...)' : ''}`, W/2, H - 55);
   ctx.textAlign = 'left';
-
-  // Game over
   if (mazeState.over) {
-    ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = mazeState.win ? '#50ff80' : '#ff5050';
-    ctx.font = 'bold 56px Arial';
+    ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, W, H); ctx.textAlign = 'center';
+    ctx.fillStyle = mazeState.win ? '#50ff80' : '#ff5050'; ctx.font = 'bold 56px Arial';
     ctx.fillText(mazeState.win ? 'ВЫХОД НАЙДЕН!' : 'ТЫ ПАЛ', W/2, H/2 - 40);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 24px Arial';
     ctx.fillText(`Убито врагов: ${mazeState.kills} · Шагов: ${Math.floor(mazeState.steps)}`, W/2, H/2 + 10);
-    ctx.fillStyle = '#ffd070'; ctx.font = 'bold 20px Arial';
-    ctx.fillText('Нажми «Выйти в меню»', W/2, H/2 + 60);
+    ctx.fillStyle = '#ffd070'; ctx.font = 'bold 20px Arial'; ctx.fillText('Нажми «Выйти в меню»', W/2, H/2 + 60);
     ctx.textAlign = 'left';
   }
 }
@@ -1594,12 +1436,7 @@ function loop(now) {
   const limit = settings.fpsLimit || 0; const minFrame = limit > 0 ? 1000/limit : 0;
   if (limit > 0 && now - last < minFrame - 1) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-
-  if (mazeState.running) {
-    updateMaze(dt);
-    drawMaze();
-  }
-
+  if (mazeState.running) { updateMaze(dt); drawMaze(); }
   frames++;
   if (now - lastFpsUpdate >= 1000) {
     currentFps = frames; frames = 0; lastFpsUpdate = now;
@@ -1627,3 +1464,6 @@ function showToast(text) {
 
 requestAnimationFrame(loop);
 showAuth();
+</script>
+</body>
+</html>
