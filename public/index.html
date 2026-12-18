@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Лапки vs Друзья 🐾</title>
+<title>Лапки vs Друзья 3D 🐾</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; background: #0a0e1a; overflow: hidden; touch-action: none;
@@ -81,7 +81,7 @@
 
   .rarity-title { font-size: 13px; margin: 8px 0 4px; text-align: center; text-transform: uppercase; letter-spacing: 1px; }
 
-  .friend-row, .chat-row, .leader-row, .market-row, .admin-row, .devlog-row, .player-row, .quest-row {
+  .friend-row, .chat-row, .leader-row, .market-row, .admin-row, .devlog-row, .player-row {
     display: flex; justify-content: space-between; align-items: center;
     background: rgba(30, 40, 70, 0.5); border-radius: 8px; padding: 6px 10px;
     margin-bottom: 4px; font-size: 13px;
@@ -204,14 +204,25 @@
   .lobby-player { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
   .lobby-chat { max-height: 150px; overflow-y: auto; background: rgba(15,20,35,0.6); border-radius: 8px; padding: 8px; margin-bottom: 6px; font-size: 12px; }
 
-  .discount-tag { display: inline-block; background: #ff4040; color: #fff; padding: 1px 6px;
-    border-radius: 6px; font-size: 10px; margin-left: 4px; }
+  /* 3D HUD */
+  #hud3d {
+    position: fixed; inset: 0; pointer-events: none; z-index: 85; display: none;
+  }
+  #hud3d.show { display: block; }
+  .hud-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .hud-pill { background: rgba(10, 15, 25, 0.75); border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: bold; color: #fff; }
+  .hud-hp { width: 180px; height: 18px; background: #333; border-radius: 9px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
+  .hud-hp-fill { height: 100%; background: #4dff4d; }
+  #joyBase { position: fixed; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.35); display: none; pointer-events: none; z-index: 86; }
+  #joyKnob { position: fixed; width: 52px; height: 52px; border-radius: 50%; background: rgba(120,200,255,0.6);
+    border: 2px solid rgba(255,255,255,0.7); display: none; pointer-events: none; z-index: 87; }
 </style>
 </head>
 <body>
 
 <div id="auth">
-  <h1>🐾 Лапки vs Друзья</h1>
+  <h1>🐾 Лапки vs Друзья 3D</h1>
   <input id="authNick" placeholder="Никнейм" maxlength="20">
   <input id="authPass" placeholder="Пароль" type="password" maxlength="30">
   <div id="authMsg"></div>
@@ -225,13 +236,11 @@
     <div class="user-info">👤 <span id="userNick"></span><span class="role" id="userRole"></span></div>
     <button class="logout-btn" id="logoutBtn">Выйти</button>
   </div>
-
   <div class="currency">
     <div class="pill">🐾 <span id="pawsCount">0</span></div>
     <div class="pill coins">🪙 <span id="coinsCount">0</span></div>
     <div class="pill cones">🎄 <span id="conesCount">0</span></div>
   </div>
-
   <div class="top-tabs">
     <div class="top-tab active" data-tab="shop">🛒 Магазин</div>
     <div class="top-tab" data-tab="inventory">🎒 Инвентарь</div>
@@ -397,7 +406,6 @@
     <div class="panel">
       <div class="panel-title">⚙️ Настройки</div>
       <div class="settings-row"><span>📶 Счётчик пинга</span><input type="checkbox" id="setPing" checked></div>
-      <div class="settings-row"><span>👥 Мультиплеер</span><input type="checkbox" id="setMultiplayer" checked></div>
       <div class="settings-row"><span>📊 Показать FPS</span><input type="checkbox" id="setFps" checked></div>
       <div class="settings-row"><span>⏱ Ограничение FPS</span>
         <select id="setFpsLimit"><option value="0">Без лимита</option><option value="30">30</option><option value="60" selected>60</option><option value="120">120</option></select>
@@ -407,13 +415,11 @@
       </div>
       <div id="pingDisplay" style="text-align:center; font-size:12px; color:#a0ffa0; margin-top:6px;"></div>
     </div>
-
     <div class="panel">
       <div class="panel-title">🆘 Чат поддержки</div>
       <div class="friend-input"><input id="supportTitle" placeholder="Тема" maxlength="50"><input id="supportText" placeholder="Сообщение..." maxlength="500"><button id="supportSendBtn">Отправить</button></div>
       <div id="supportTicketsBox"></div>
     </div>
-
     <div class="panel">
       <div class="panel-title">💡 Предложения по улучшению</div>
       <div class="friend-input"><input id="suggestTitle" placeholder="Тема" maxlength="50"><input id="suggestText" placeholder="Что добавить?" maxlength="500"><button id="suggestSendBtn">Отправить</button></div>
@@ -434,33 +440,8 @@
 
   <div class="tab-content" id="tab-play">
     <div class="play-modes">
-      <button class="play-mode-btn single" id="playSingle">🎮 Одиночная арена</button>
-      <button class="play-mode-btn ny" id="playNY">🎄 Новогодний режим (шишки!)</button>
-      <button class="play-mode-btn multi" id="playMulti">👥 Мультиплеер (Лобби)</button>
-    </div>
-
-    <div id="lobbySection" style="display:none; width:100%; max-width:500px; margin-top:12px;">
-      <div class="lobby-box" id="lobbyInfo">
-        <h3 style="color:#80c0ff; margin-bottom:8px;">Лобби</h3>
-        <div id="lobbyCodeDisplay" style="font-size:14px; margin-bottom:8px;"></div>
-        <div id="lobbyPlayers"></div>
-        <div style="margin-top:8px;">
-          <select id="lobbyModeSelect" style="width:100%; padding:8px; border-radius:8px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;">
-            <option value="single">Обычный режим</option>
-            <option value="newyear">Новогодний режим</option>
-          </select>
-          <p style="font-size:11px; color:#aaa; margin-top:4px;">Только лидер выбирает режим</p>
-        </div>
-        <div class="lobby-chat" id="lobbyChat"></div>
-        <div class="friend-input"><input id="lobbyChatInput" placeholder="Чат лобби..."><button id="lobbyChatSend">Отправить</button></div>
-        <button class="bp-btn free" id="lobbyReadyBtn" style="width:100%; padding:10px; margin-top:6px;">Я готов</button>
-        <button class="bp-btn paid" id="lobbyStartBtn" style="width:100%; padding:10px; margin-top:6px; display:none;">🚀 Старт (лидер)</button>
-        <button class="bp-btn red" id="lobbyLeaveBtn" style="width:100%; padding:10px; margin-top:6px; background:#b04040;">Выйти из лобби</button>
-      </div>
-    </div>
-    <div id="lobbyJoinSection" style="width:100%; max-width:500px; margin-top:8px;">
-      <div class="friend-input"><input id="lobbyJoinCode" placeholder="Код лобби"><button id="lobbyJoinBtn">Войти</button></div>
-      <button class="bp-btn free" id="lobbyCreateBtn" style="width:100%; padding:10px;">Создать новое лобби</button>
+      <button class="play-mode-btn single" id="playSingle">🎮 3D Одиночная арена</button>
+      <button class="play-mode-btn ny" id="playNY">🎄 Новогодний 3D</button>
     </div>
   </div>
 </div>
@@ -489,26 +470,19 @@
     <h2>👑 Панель Власти</h2>
     <button id="adminClose" style="width:auto; padding:6px 14px; background:#333; color:#ccc; border:none; border-radius:8px; cursor:pointer;">✕</button>
   </div>
-
   <div class="sub-tabs" id="adminTabs">
     <div class="sub-tab active" data-atab="players">👥 Игроки</div>
     <div class="sub-tab" data-atab="give">🎁 Выдача</div>
     <div class="sub-tab" data-atab="world">⚙️ Мир</div>
     <div class="sub-tab" data-atab="super">👑 Супер</div>
-    <div class="sub-tab" data-atab="support">🆘 Поддержка</div>
-    <div class="sub-tab" data-atab="suggestions">💡 Предложения</div>
-    <div class="sub-tab" data-atab="log">🛡 Лог</div>
-    <div class="sub-tab" data-atab="devlog">📜 Девблог</div>
     <div class="sub-tab" data-atab="images">🖼 Фото</div>
     <div class="sub-tab" data-atab="self">🔄 Себе</div>
   </div>
-
   <div class="admin-tab-content active" id="atab-players">
     <input id="adminSearch" placeholder="Поиск по нику..." style="max-width:400px;">
     <button class="adm-btn-blue" id="refreshPlayersBtn" style="max-width:400px;">🔄 Обновить список</button>
     <div id="allPlayersBox" style="width:100%; max-width:900px; max-height:360px; overflow-y:auto; margin-top:8px;"></div>
   </div>
-
   <div class="admin-tab-content" id="atab-give">
     <input id="giveTarget" placeholder="Ник игрока" style="max-width:400px;">
     <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:420px;">
@@ -528,7 +502,6 @@
     <select id="giveHeroIndex" style="max-width:400px;"><option value="0">#1</option><option value="1">#2</option></select>
     <button class="adm-btn-green" id="giveHeroBtn" style="max-width:400px;">Выдать героя</button>
   </div>
-
   <div class="admin-tab-content" id="atab-world">
     <p style="font-size:13px; color:#aaa;">Глобальные множители</p>
     <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:500px;">
@@ -541,7 +514,6 @@
     <button class="adm-btn-blue" id="saveWorldBtn" style="max-width:400px;">💾 Сохранить мир</button>
     <button class="adm-btn-red" id="clearMarketBtn" style="max-width:400px;">🗑 Очистить рынок</button>
   </div>
-
   <div class="admin-tab-content" id="atab-super">
     <h3 style="color:#ffd070;">👑 Только для супер-админа</h3>
     <input id="discountCase" placeholder="Кейс (common/epic/legendary/mythic/mega/godly)" style="max-width:400px;">
@@ -561,31 +533,6 @@
     <input id="superBroadcastCount" type="number" placeholder="Сколько кейсов каждому" value="1" style="max-width:400px;">
     <button class="adm-btn-gold" id="superBroadcastBtn" style="max-width:400px;">🎁 Выдать кейсы всем игрокам</button>
   </div>
-
-  <div class="admin-tab-content" id="atab-support">
-    <h3 style="color:#80c0ff;">🆘 Тикеты поддержки</h3>
-    <div id="supportAdminList" style="width:100%; max-width:900px; max-height:300px; overflow-y:auto;"></div>
-    <div id="supportAdminChat" style="width:100%; max-width:600px; margin-top:10px;"></div>
-  </div>
-
-  <div class="admin-tab-content" id="atab-suggestions">
-    <h3 style="color:#80c0ff;">💡 Предложения</h3>
-    <div id="suggestionAdminList" style="width:100%; max-width:900px; max-height:300px; overflow-y:auto;"></div>
-    <div id="suggestionAdminChat" style="width:100%; max-width:600px; margin-top:10px;"></div>
-  </div>
-
-  <div class="admin-tab-content" id="atab-log">
-    <button class="adm-btn-blue" id="loadLogBtn" style="max-width:400px;">🔄 Обновить лог</button>
-    <div id="adminLogBox" style="width:100%; max-width:900px; max-height:400px; overflow-y:auto; font-size:12px;"></div>
-  </div>
-
-  <div class="admin-tab-content" id="atab-devlog">
-    <input id="devlogVersion" placeholder="Версия (например 5.1)" style="max-width:400px;">
-    <input id="devlogTitle" placeholder="Название обновления" style="max-width:400px;">
-    <textarea id="devlogChanges" placeholder="Что нового" rows="3" style="max-width:400px;"></textarea>
-    <button class="adm-btn-blue" id="addDevlogBtn" style="max-width:400px;">📜 Опубликовать</button>
-  </div>
-
   <div class="admin-tab-content" id="atab-images">
     <select id="imgType" style="max-width:400px;"><option value="hero">Герой</option><option value="enemy">Враг</option></select>
     <select id="imgRarity" style="max-width:400px;">
@@ -600,7 +547,6 @@
     <button class="adm-btn-blue" id="uploadImgBtn" style="max-width:400px;">💾 Сохранить фото</button>
     <button class="adm-btn-red" id="deleteImgBtn" style="max-width:400px;">🗑 Удалить фото</button>
   </div>
-
   <div class="admin-tab-content" id="atab-self">
     <button class="adm-btn-gold" id="selfPawsBtn" style="max-width:400px;">+1000 🐾 (себе)</button>
     <button class="adm-btn-gold" id="selfCoinsBtn" style="max-width:400px;">+1000 🪙 (себе)</button>
@@ -615,12 +561,25 @@
 
 <button id="exitBattleBtn">← Выйти в меню</button>
 <canvas id="gameCanvas"></canvas>
-<div id="hint">Слева — джойстик · Справа — прицел · Способности внизу 🐾</div>
+<div id="hint">WASD / джойстик — движение · Мышь / тач — прицел · ЛКМ — стрелять 🐾</div>
 <div id="abilityBar">
   <div class="ability-btn" id="abShield">🛡️<small>Щит</small></div>
   <div class="ability-btn" id="abUlt">💥<small>Ульта</small></div>
 </div>
 
+<div id="hud3d">
+  <div class="hud-top">
+    <div class="hud-pill">❤️ <span id="hudHp">100</span>/<span id="hudMaxHp">100</span>
+      <span class="hud-hp"><span class="hud-hp-fill" id="hudHpFill" style="width:100%"></span></span>
+    </div>
+    <div class="hud-pill">🌊 Волна: <span id="hudWave">0</span>/<span id="hudTotalWaves">10</span></div>
+    <div class="hud-pill">👹 Врагов: <span id="hudEnemies">0</span></div>
+  </div>
+</div>
+<div id="joyBase"></div>
+<div id="joyKnob"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 // ============================================================
 //  КОНФИГ
@@ -674,7 +633,6 @@ const CASES = {
   mega:      { price: 300, emoji: '👑', chances: { common: 0, rare: 0, epic: 10, mythic: 25, legendary: 35, mega: 27, godly: 3 } },
   godly:     { price: 700, emoji: '🌌', chances: { common: 0, rare: 0, epic: 0, mythic: 10, legendary: 25, mega: 35, godly: 30 } }
 };
-
 const BP_MAX_LEVEL = 30;
 
 const FRAMES = [
@@ -691,9 +649,9 @@ const TITLES = [
   { id: 'title_god', name: 'Бог', price: 10000 }
 ];
 const MAPS = [
-  { key: 'arena', name: 'Арена', desc: 'Классическая карта' },
-  { key: 'forest', name: 'Лес', desc: 'С деревьями' },
-  { key: 'cave', name: 'Пещера', desc: 'Тёмная карта' },
+  { key: 'arena', name: 'Арена', desc: 'Классическая' },
+  { key: 'forest', name: 'Лес', desc: 'Деревья' },
+  { key: 'cave', name: 'Пещера', desc: 'Тёмная' },
   { key: 'snow', name: 'Снежная', desc: 'Новогодняя' }
 ];
 
@@ -713,7 +671,7 @@ let worldData = { multiplierPaws: 1, multiplierCoins: 1, multiplierXp: 1, eventA
 let marketLotsCache = [];
 let discountsCache = {};
 
-let settings = { showPing: true, multiplayer: true, showFps: true, fpsLimit: 60, effectsQuality: 'medium' };
+let settings = { showPing: true, showFps: true, fpsLimit: 60, effectsQuality: 'medium' };
 try { settings = { ...settings, ...JSON.parse(localStorage.getItem('paw_settings') || '{}') }; } catch (e) {}
 function saveSettings() { try { localStorage.setItem('paw_settings', JSON.stringify(settings)); } catch (e) {} }
 
@@ -1162,7 +1120,7 @@ async function loadMarket() {
 }
 
 // ============================================================
-//  УВЕДОМЛЕНИЯ
+//  УВЕДОМЛЕНИЯ / ДРУЗЬЯ / ЧАТ / ЛИДЕРБОРД / ДЕВБЛОГ / СЕЗОНЫ
 // ============================================================
 let unreadCount = 0;
 async function loadNotifications() {
@@ -1192,9 +1150,6 @@ $('notifBtn').addEventListener('click', async () => {
 });
 $('notifClose').addEventListener('click', () => $('notifPanel').classList.remove('show'));
 
-// ============================================================
-//  ДРУЗЬЯ / ЧАТ / ЛИДЕРБОРД / ДЕВБЛОГ / СЕЗОНЫ
-// ============================================================
 async function loadFriends() {
   if (!currentNick) return;
   try {
@@ -1280,19 +1235,14 @@ async function loadSeasons() {
   } catch (e) {}
 }
 
-// ============================================================
-//  НАСТРОЙКИ / ПИНГ / FPS
-// ============================================================
 function renderSettings() {
   $('setPing').checked = settings.showPing;
-  $('setMultiplayer').checked = settings.multiplayer;
   $('setFps').checked = settings.showFps;
   $('setFpsLimit').value = settings.fpsLimit;
   $('setEffectsQuality').value = settings.effectsQuality;
   $('fpsHud').classList.toggle('show', settings.showFps || settings.showPing);
 }
 $('setPing').addEventListener('change', e => { settings.showPing = e.target.checked; saveSettings(); });
-$('setMultiplayer').addEventListener('change', e => { settings.multiplayer = e.target.checked; saveSettings(); });
 $('setFps').addEventListener('change', e => { settings.showFps = e.target.checked; saveSettings(); });
 $('setFpsLimit').addEventListener('change', e => { settings.fpsLimit = parseInt(e.target.value, 10); saveSettings(); });
 $('setEffectsQuality').addEventListener('change', e => { settings.effectsQuality = e.target.value; saveSettings(); });
@@ -1308,9 +1258,6 @@ function startPingTimer() {
   setInterval(() => { $('pingDisplay').textContent = `📶 Пинг: ${currentPing} мс`; }, 1000);
 }
 
-// ============================================================
-//  ЕЖЕДНЕВКА / КВЕСТЫ / ДОСТИЖЕНИЯ / КОСМЕТИКА / КАРТЫ
-// ============================================================
 async function renderDaily() {
   try {
     const d = await api('/api/user/' + encodeURIComponent(currentNick));
@@ -1376,8 +1323,7 @@ async function renderAchievements() {
     ];
     ALL_ACH.forEach(a => {
       const unlocked = achs.some(x => x.id === a.id && x.unlocked);
-      const row = document.createElement('div');
-      row.className = 'friend-row';
+      const row = document.createElement('div'); row.className = 'friend-row';
       row.innerHTML = `<span>${unlocked ? '🏆' : '🔒'} ${a.text}</span><span style="color:${unlocked ? '#50ff80' : '#666'}">${unlocked ? 'Получено' : 'Не получено'}</span>`;
       box.appendChild(row);
     });
@@ -1449,181 +1395,10 @@ function renderMaps() {
 }
 
 // ============================================================
-//  ТИКЕТЫ ПОДДЕРЖКИ И ПРЕДЛОЖЕНИЙ (игрок)
-// ============================================================
-async function loadSupportTickets() {
-  if (!currentNick) return;
-  try {
-    const d = await api('/api/support/my/' + encodeURIComponent(currentNick));
-    const box = $('supportTicketsBox'); box.innerHTML = '';
-    (d.tickets || []).forEach(t => {
-      const last = t.messages[t.messages.length - 1];
-      const row = document.createElement('div');
-      row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px;';
-      row.innerHTML = `<div style="color:#ffd070; font-weight:bold;">${t.title} (${t.id})</div><div style="color:#ccc;">${last ? last.text.slice(0, 100) : ''}</div>`;
-      box.appendChild(row);
-    });
-  } catch (e) {}
-}
-async function loadSuggestTickets() {
-  if (!currentNick) return;
-  try {
-    const d = await api('/api/suggestion/my/' + encodeURIComponent(currentNick));
-    const box = $('suggestTicketsBox'); box.innerHTML = '';
-    (d.tickets || []).forEach(t => {
-      const last = t.messages[t.messages.length - 1];
-      const row = document.createElement('div');
-      row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px;';
-      row.innerHTML = `<div style="color:#ffd070; font-weight:bold;">${t.title} (${t.id})</div><div style="color:#ccc;">${last ? last.text.slice(0, 100) : ''}</div>`;
-      box.appendChild(row);
-    });
-  } catch (e) {}
-}
-$('supportSendBtn').addEventListener('click', async () => {
-  const title = $('supportTitle').value.trim(), text = $('supportText').value.trim();
-  if (!text) return;
-  try { await api('/api/support/create', { nick: currentNick, title, text }); $('supportTitle').value = ''; $('supportText').value = ''; loadSupportTickets(); showToast('Тикет создан!'); }
-  catch (e) { showToast(e.message); }
-});
-$('suggestSendBtn').addEventListener('click', async () => {
-  const title = $('suggestTitle').value.trim(), text = $('suggestText').value.trim();
-  if (!text) return;
-  try { await api('/api/suggestion/create', { nick: currentNick, title, text }); $('suggestTitle').value = ''; $('suggestText').value = ''; loadSuggestTickets(); showToast('Предложение отправлено!'); }
-  catch (e) { showToast(e.message); }
-});
-
-// ============================================================
-//  ЛОББИ
-// ============================================================
-let currentLobby = null;
-let lobbyPollTimer = null, lobbySyncTimer = null;
-
-async function createLobby() {
-  try {
-    const d = await api('/api/lobby/create', { nick: currentNick });
-    currentLobby = d.lobby; showLobbyUI(true);
-    lobbyPollTimer = setInterval(pollLobby, 2000);
-    lobbySyncTimer = setInterval(syncLobbyPos, 150);
-    showToast('Лобби создано! Код: ' + d.lobby.id);
-  } catch (e) { showToast(e.message); }
-}
-async function joinLobby() {
-  const code = $('lobbyJoinCode').value.trim().toUpperCase(); if (!code) return showToast('Введи код');
-  try {
-    const d = await api('/api/lobby/join', { nick: currentNick, id: code });
-    currentLobby = d.lobby; showLobbyUI(true);
-    lobbyPollTimer = setInterval(pollLobby, 2000);
-    lobbySyncTimer = setInterval(syncLobbyPos, 150);
-    showToast('Вошёл в лобби!');
-  } catch (e) { showToast(e.message); }
-}
-async function pollLobby() {
-  if (!currentLobby) return;
-  try {
-    const d = await api('/api/lobby/' + currentLobby.id);
-    currentLobby = d.lobby; renderLobby();
-    if (currentLobby.started && !game.running) startMultiplayerGame();
-  } catch (e) { currentLobby = null; stopLobbyTimers(); showLobbyUI(false); }
-}
-async function syncLobbyPos() {
-  if (!currentLobby || !game.running || !game.player) return;
-  try { await api('/api/lobby/sync', { nick: currentNick, id: currentLobby.id, x: game.player.x, y: game.player.y, hp: game.player.hp }); } catch (e) {}
-}
-function stopLobbyTimers() {
-  if (lobbyPollTimer) clearInterval(lobbyPollTimer);
-  if (lobbySyncTimer) clearInterval(lobbySyncTimer);
-  lobbyPollTimer = null; lobbySyncTimer = null;
-}
-function showLobbyUI(show) {
-  $('lobbySection').style.display = show ? 'block' : 'none';
-  $('lobbyJoinSection').style.display = show ? 'none' : 'block';
-  if (show) renderLobby();
-}
-function renderLobby() {
-  if (!currentLobby) return;
-  const isHost = currentLobby.host === currentNick;
-  $('lobbyCodeDisplay').innerHTML = `Код: <b style="color:#ffd070;font-size:18px;">${currentLobby.id}</b> · Режим: <b>${currentLobby.mode === 'newyear' ? '🎄 Новогодний' : 'Обычный'}</b> (×2 сложность)`;
-  $('lobbyPlayers').innerHTML = currentLobby.players.map(p => `<div class="lobby-player"><span>${p.nick}${p.nick===currentLobby.host?' 👑':''}</span><span>${p.ready ? '✅ Готов' : '⏳ Не готов'}</span></div>`).join('');
-  $('lobbyModeSelect').value = currentLobby.mode;
-  $('lobbyModeSelect').disabled = !isHost;
-  $('lobbyChat').innerHTML = currentLobby.chat.map(m => `<div><b style="color:#ffd070;">${m.nick}:</b> ${m.text}</div>`).join('');
-  $('lobbyChat').scrollTop = $('lobbyChat').scrollHeight;
-  $('lobbyStartBtn').style.display = isHost ? 'block' : 'none';
-  const me = currentLobby.players.find(p => p.nick === currentNick);
-  $('lobbyReadyBtn').textContent = me?.ready ? 'Я готов ✅' : 'Я готов';
-}
-$('lobbyCreateBtn').addEventListener('click', createLobby);
-$('lobbyJoinBtn').addEventListener('click', joinLobby);
-$('lobbyReadyBtn').addEventListener('click', async () => {
-  if (!currentLobby) return;
-  const me = currentLobby.players.find(p => p.nick === currentNick);
-  try { const d = await api('/api/lobby/ready', { nick: currentNick, id: currentLobby.id, ready: !me?.ready }); currentLobby = d.lobby; renderLobby(); }
-  catch (e) { showToast(e.message); }
-});
-$('lobbyStartBtn').addEventListener('click', async () => {
-  if (!currentLobby) return;
-  try { await api('/api/lobby/start', { nick: currentNick, id: currentLobby.id }); } catch (e) { showToast(e.message); }
-});
-$('lobbyLeaveBtn').addEventListener('click', async () => {
-  if (!currentLobby) return;
-  try { await api('/api/lobby/leave', { nick: currentNick, id: currentLobby.id }); } catch (e) {}
-  currentLobby = null; stopLobbyTimers(); showLobbyUI(false);
-});
-$('lobbyModeSelect').addEventListener('change', async (e) => {
-  if (!currentLobby) return;
-  try { const d = await api('/api/lobby/mode', { nick: currentNick, id: currentLobby.id, mode: e.target.value }); currentLobby = d.lobby; renderLobby(); }
-  catch (e) { showToast(e.message); }
-});
-$('lobbyChatSend').addEventListener('click', async () => {
-  if (!currentLobby) return;
-  const text = $('lobbyChatInput').value.trim(); if (!text) return;
-  try { await api('/api/lobby/chat', { nick: currentNick, id: currentLobby.id, text }); $('lobbyChatInput').value = ''; pollLobby(); } catch (e) { showToast(e.message); }
-});
-
-// ============================================================
-//  ИГРАТЬ
-// ============================================================
-$('playSingle').addEventListener('click', () => startGame('single'));
-$('playNY').addEventListener('click', () => startGame('newyear'));
-$('playMulti').addEventListener('click', () => { $('lobbyJoinSection').style.display = 'block'; });
-
-function startGame(mode, multiEnemyRarity) {
-  if (!selectedHero) {
-    if (ownedHeroes.length > 0) selectedHero = { rarity: ownedHeroes[0].rarity, index: ownedHeroes[0].index };
-    else { selectedHero = { rarity: 'common', index: 0 }; ownedHeroes.push({ rarity: 'common', index: 0 }); saveUser(); }
-  }
-  const allRarities = ['common','rare','epic','mythic','legendary','mega','godly'];
-  const enemyRarity = multiEnemyRarity || (mode === 'newyear' ? 'godly' : allRarities[Math.floor(Math.random() * allRarities.length)]);
-  $('menu').style.display = 'none';
-  $('gameCanvas').classList.add('show');
-  $('hint').classList.add('show');
-  $('exitBattleBtn').classList.add('show');
-  $('abilityBar').classList.add('show');
-  $('adminBtn').classList.remove('show');
-  game.start(selectedHero, enemyRarity, mode, !!currentLobby);
-}
-function startMultiplayerGame() {
-  const enemyRarity = currentLobby.mode === 'newyear' ? 'godly' : 'epic';
-  startGame(currentLobby.mode, enemyRarity);
-}
-function exitBattle() {
-  game.stop();
-  $('menu').style.display = 'flex';
-  $('gameCanvas').classList.remove('show');
-  $('hint').classList.remove('show');
-  $('exitBattleBtn').classList.remove('show');
-  $('abilityBar').classList.remove('show');
-  $('adminBtn').classList.toggle('show', currentUser && currentUser.isAdmin);
-  renderMenu();
-}
-$('exitBattleBtn').addEventListener('click', exitBattle);
-
-// ============================================================
 //  АДМИН-ПАНЕЛЬ
 // ============================================================
-$('adminBtn').addEventListener('click', () => { $('adminPanel').classList.add('show'); $('adminBtn').classList.remove('show'); loadAllPlayers(); loadAdminSupport(); loadAdminSuggestions(); });
+$('adminBtn').addEventListener('click', () => { $('adminPanel').classList.add('show'); $('adminBtn').classList.remove('show'); loadAllPlayers(); });
 $('adminClose').addEventListener('click', () => { $('adminPanel').classList.remove('show'); $('adminBtn').classList.toggle('show', currentUser && currentUser.isAdmin); });
-
 document.querySelectorAll('#adminTabs .sub-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('#adminTabs .sub-tab').forEach(t => t.classList.remove('active'));
@@ -1632,7 +1407,6 @@ document.querySelectorAll('#adminTabs .sub-tab').forEach(tab => {
     $('atab-' + tab.dataset.atab).classList.add('active');
   });
 });
-
 async function loadAllPlayers() {
   try {
     const d = await api('/api/admin/allPlayers/' + encodeURIComponent(currentNick));
@@ -1655,18 +1429,10 @@ async function loadAllPlayers() {
         btn.addEventListener('click', async () => {
           const act = btn.dataset.act, nick = btn.dataset.nick;
           try {
-            if (act === 'admin') {
-              const target = d.players.find(x => x.nick === nick);
-              await api('/api/admin/setAdmin', { adminNick: currentNick, targetNick: nick, value: !target.isAdmin });
-            } else if (act === 'ban') {
-              const target = d.players.find(x => x.nick === nick);
-              await api('/api/admin/ban', { adminNick: currentNick, targetNick: nick, value: !target.isBanned });
-            } else if (act === 'give') {
-              await api('/api/admin/give', { adminNick: currentNick, targetNick: nick, paws: 1000 });
-            } else if (act === 'delete') {
-              if (!confirm(`Удалить ${nick}?`)) return;
-              await api('/api/admin/deletePlayer', { adminNick: currentNick, targetNick: nick });
-            }
+            if (act === 'admin') { const target = d.players.find(x => x.nick === nick); await api('/api/admin/setAdmin', { adminNick: currentNick, targetNick: nick, value: !target.isAdmin }); }
+            else if (act === 'ban') { const target = d.players.find(x => x.nick === nick); await api('/api/admin/ban', { adminNick: currentNick, targetNick: nick, value: !target.isBanned }); }
+            else if (act === 'give') { await api('/api/admin/give', { adminNick: currentNick, targetNick: nick, paws: 1000 }); }
+            else if (act === 'delete') { if (!confirm(`Удалить ${nick}?`)) return; await api('/api/admin/deletePlayer', { adminNick: currentNick, targetNick: nick }); }
             loadAllPlayers(); showToast('Готово');
           } catch (e) { showToast(e.message); }
         });
@@ -1680,11 +1446,8 @@ $('adminSearch').addEventListener('input', loadAllPlayers);
 
 $('adminGiveAllBtn').addEventListener('click', async () => {
   const targetNick = $('giveTarget').value.trim(); if (!targetNick) return showToast('Введи ник');
-  try {
-    await api('/api/admin/give', { adminNick: currentNick, targetNick,
-      paws: parseInt($('givePawsAmt').value) || 0, coins: parseInt($('giveCoinsAmt').value) || 0, cones: parseInt($('giveConesAmt').value) || 0 });
-    showToast('Выдано!');
-  } catch (e) { showToast(e.message); }
+  try { await api('/api/admin/give', { adminNick: currentNick, targetNick, paws: parseInt($('givePawsAmt').value) || 0, coins: parseInt($('giveCoinsAmt').value) || 0, cones: parseInt($('giveConesAmt').value) || 0 }); showToast('Выдано!'); }
+  catch (e) { showToast(e.message); }
 });
 $('setBpLevelBtn').addEventListener('click', async () => {
   const targetNick = $('giveTarget').value.trim(); if (!targetNick) return showToast('Введи ник');
@@ -1697,36 +1460,23 @@ $('giveHeroBtn').addEventListener('click', async () => {
   try { await api('/api/admin/giveHero', { adminNick: currentNick, targetNick, rarity: $('giveHeroRarity').value, index: parseInt($('giveHeroIndex').value) }); showToast('Герой выдан!'); }
   catch (e) { showToast(e.message); }
 });
-
 $('saveWorldBtn').addEventListener('click', async () => {
-  try {
-    await api('/api/admin/world', {
-      adminNick: currentNick,
-      multiplierPaws: parseFloat($('worldPawsMult').value) || 1,
-      multiplierCoins: parseFloat($('worldCoinsMult').value) || 1,
-      multiplierXp: parseFloat($('worldXpMult').value) || 1,
-      eventActive: $('worldEventActive').checked,
-      announcement: $('worldAnnouncement').value
-    });
-    await loadWorld(); showToast('Мир сохранён!');
-  } catch (e) { showToast(e.message); }
+  try { await api('/api/admin/world', { adminNick: currentNick, multiplierPaws: parseFloat($('worldPawsMult').value) || 1, multiplierCoins: parseFloat($('worldCoinsMult').value) || 1, multiplierXp: parseFloat($('worldXpMult').value) || 1, eventActive: $('worldEventActive').checked, announcement: $('worldAnnouncement').value }); await loadWorld(); showToast('Мир сохранён!'); }
+  catch (e) { showToast(e.message); }
 });
 $('clearMarketBtn').addEventListener('click', async () => {
   try { await api('/api/admin/clearMarket', { adminNick: currentNick }); loadMarket(); showToast('Рынок очищен'); }
   catch (e) { showToast(e.message); }
 });
 
-// СУПЕР-АДМИН
 $('setDiscountBtn').addEventListener('click', async () => {
   const caseKey = $('discountCase').value.trim().toLowerCase();
   const percent = parseInt($('discountPercent').value, 10);
   const hours = parseInt($('discountHours').value, 10) || 0;
   if (!caseKey || !CASES[caseKey]) return showToast('Некорректный кейс');
   if (!percent || percent < 1 || percent > 90) return showToast('Скидка 1-90%');
-  try {
-    await api('/api/discounts/set', { adminNick: currentNick, caseKey, percent, hours });
-    await loadWorld(); renderMenu(); showToast(`Скидка ${percent}% на ${caseKey}!`);
-  } catch (e) { showToast(e.message); }
+  try { await api('/api/discounts/set', { adminNick: currentNick, caseKey, percent, hours }); await loadWorld(); renderMenu(); showToast(`Скидка ${percent}% на ${caseKey}!`); }
+  catch (e) { showToast(e.message); }
 });
 $('clearDiscountsBtn').addEventListener('click', async () => {
   try { await api('/api/discounts/clear', { adminNick: currentNick }); await loadWorld(); renderMenu(); showToast('Скидки очищены'); }
@@ -1750,29 +1500,6 @@ $('superBroadcastBtn').addEventListener('click', async () => {
   const count = parseInt($('superBroadcastCount').value, 10) || 1;
   try { await api('/api/super/broadcastCase', { adminNick: currentNick, caseKey, count }); showToast(`🎁 Выдано ${count}×${caseKey} всем!`); }
   catch (e) { showToast(e.message); }
-});
-
-$('loadLogBtn').addEventListener('click', async () => {
-  try {
-    const d = await api('/api/super/logs/' + encodeURIComponent(currentNick));
-    const box = $('adminLogBox'); box.innerHTML = '';
-    (d.logs || []).forEach(l => {
-      const row = document.createElement('div');
-      row.style.cssText = 'background:rgba(30,40,70,0.5);border-radius:6px;padding:4px 8px;margin-bottom:3px;';
-      row.textContent = `[${new Date(l.time).toLocaleString('ru-RU')}] ${l.admin} → ${l.action} ${l.target || ''} ${l.details || ''}`;
-      box.appendChild(row);
-    });
-  } catch (e) { showToast(e.message); }
-});
-
-$('addDevlogBtn').addEventListener('click', async () => {
-  const version = $('devlogVersion').value.trim(), title = $('devlogTitle').value.trim(), changes = $('devlogChanges').value.trim();
-  if (!version || !title) return showToast('Введи версию и название');
-  try {
-    await api('/api/devlog/add', { adminNick: currentNick, version, title, changes });
-    $('devlogVersion').value = ''; $('devlogTitle').value = ''; $('devlogChanges').value = '';
-    loadDevlog(); showToast('Девблог опубликован!');
-  } catch (e) { showToast(e.message); }
 });
 
 let pendingImgDataUrl = null;
@@ -1840,85 +1567,6 @@ $('adminResetProgress').addEventListener('click', async () => {
 });
 
 // ============================================================
-//  АДМИН: ТИКЕТЫ
-// ============================================================
-let adminSupportTickets = [], adminSuggestions = [];
-async function loadAdminSupport() {
-  try {
-    const d = await api('/api/admin/support/' + encodeURIComponent(currentNick));
-    adminSupportTickets = d.tickets || [];
-    const list = $('supportAdminList'); list.innerHTML = '';
-    if (!adminSupportTickets.length) list.innerHTML = `<p style="color:#888;font-size:12px;">Нет тикетов</p>`;
-    adminSupportTickets.forEach(t => {
-      const row = document.createElement('div');
-      row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px;margin-bottom:4px;cursor:pointer;font-size:12px;';
-      row.innerHTML = `<b style="color:#ffd070;">${t.id}</b> · ${t.title} · от <b>${t.nick}</b>`;
-      row.addEventListener('click', () => renderAdminSupportChat(t.id));
-      list.appendChild(row);
-    });
-  } catch (e) {}
-}
-function renderAdminSupportChat(id) {
-  const t = adminSupportTickets.find(x => x.id === id); if (!t) return;
-  const box = $('supportAdminChat'); box.innerHTML = `<h4 style="color:#ffd070;">Тикет ${t.id} (${t.nick})</h4>`;
-  const msgs = document.createElement('div');
-  msgs.style.cssText = 'background:rgba(15,20,35,0.6);border-radius:8px;padding:8px;max-height:200px;overflow-y:auto;margin-bottom:6px;';
-  t.messages.forEach(m => {
-    const row = document.createElement('div');
-    row.style.cssText = `padding:4px 0;font-size:12px;${m.admin ? 'color:#a0ffa0;' : 'color:#fff;'}`;
-    row.innerHTML = `<b>${m.from}:</b> ${m.text}`; msgs.appendChild(row);
-  });
-  box.appendChild(msgs);
-  const input = document.createElement('input'); input.placeholder = 'Ответ...';
-  input.style.cssText = 'width:100%; padding:6px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;';
-  box.appendChild(input);
-  const btn = document.createElement('button'); btn.textContent = 'Ответить'; btn.className = 'adm-btn-blue';
-  btn.style.cssText = 'width:100%; padding:6px; margin-top:4px;';
-  btn.addEventListener('click', async () => {
-    const text = input.value.trim(); if (!text) return;
-    try { await api('/api/support/reply', { ticketId: t.id, from: currentNick, text, isAdmin: true }); loadAdminSupport(); renderAdminSupportChat(t.id); } catch (e) { showToast(e.message); }
-  });
-  box.appendChild(btn);
-}
-async function loadAdminSuggestions() {
-  try {
-    const d = await api('/api/admin/suggestions/' + encodeURIComponent(currentNick));
-    adminSuggestions = d.tickets || [];
-    const list = $('suggestionAdminList'); list.innerHTML = '';
-    if (!adminSuggestions.length) list.innerHTML = `<p style="color:#888;font-size:12px;">Нет предложений</p>`;
-    adminSuggestions.forEach(t => {
-      const row = document.createElement('div');
-      row.style.cssText = 'background:rgba(30,40,70,0.6);border-radius:8px;padding:8px;margin-bottom:4px;cursor:pointer;font-size:12px;';
-      row.innerHTML = `<b style="color:#ffd070;">${t.id}</b> · ${t.title} · от <b>${t.nick}</b>`;
-      row.addEventListener('click', () => renderAdminSuggestionChat(t.id));
-      list.appendChild(row);
-    });
-  } catch (e) {}
-}
-function renderAdminSuggestionChat(id) {
-  const t = adminSuggestions.find(x => x.id === id); if (!t) return;
-  const box = $('suggestionAdminChat'); box.innerHTML = `<h4 style="color:#ffd070;">Предложение ${t.id} (${t.nick})</h4>`;
-  const msgs = document.createElement('div');
-  msgs.style.cssText = 'background:rgba(15,20,35,0.6);border-radius:8px;padding:8px;max-height:200px;overflow-y:auto;margin-bottom:6px;';
-  t.messages.forEach(m => {
-    const row = document.createElement('div');
-    row.style.cssText = `padding:4px 0;font-size:12px;${m.admin ? 'color:#a0ffa0;' : 'color:#fff;'}`;
-    row.innerHTML = `<b>${m.from}:</b> ${m.text}`; msgs.appendChild(row);
-  });
-  box.appendChild(msgs);
-  const input = document.createElement('input'); input.placeholder = 'Ответ...';
-  input.style.cssText = 'width:100%; padding:6px; border-radius:6px; border:1px solid #3a5a8a; background:#0f1520; color:#fff;';
-  box.appendChild(input);
-  const btn = document.createElement('button'); btn.textContent = 'Ответить'; btn.className = 'adm-btn-blue';
-  btn.style.cssText = 'width:100%; padding:6px; margin-top:4px;';
-  btn.addEventListener('click', async () => {
-    const text = input.value.trim(); if (!text) return;
-    try { await api('/api/suggestion/reply', { ticketId: t.id, from: currentNick, text, isAdmin: true }); loadAdminSuggestions(); renderAdminSuggestionChat(t.id); } catch (e) { showToast(e.message); }
-  });
-  box.appendChild(btn);
-}
-
-// ============================================================
 //  ТОСТ
 // ============================================================
 let toastTimeout = null;
@@ -1939,412 +1587,577 @@ function showToast(text) {
 }
 
 // ============================================================
-//  ИГРА (адаптация под экран — contain)
+//  THREE.JS 3D БОЙ
 // ============================================================
-const W = 1600, H = 900;
-const canvas = $('gameCanvas');
-const ctx = canvas.getContext('2d');
+let scene, camera, renderer;
+let playerMesh, playerBillboard, enemies3D = [], projectiles3D = [], coins3D = [], particles3D = [];
+let arena, walls = [];
+let gameState = {
+  running: false, over: false, win: false,
+  wave: 0, totalWaves: 10, enemiesToSpawn: 0, spawnTimer: 0, nextWaveIn: 2,
+  difficulty: 1, kills: 0, xpEarned: 0, rewardGiven: false,
+  mode: 'single', enemyCfg: null, enemyRarity: 'common',
+  hitVignette: 0
+};
+let player3D = {
+  x: 0, y: 0, z: 0, speed: 8, radius: 1.2,
+  hp: 100, maxHp: 100, dmg: 10, fireRate: 1, fireCool: 0, invuln: 0,
+  shieldActive: 0, shieldCooldown: 0, shieldMaxCooldown: 15,
+  ultCooldown: 0, ultMaxCooldown: 12, up: { dmg: 0, speed: 0, shield: 0, ult: 0 }
+};
+let mouseNDC = { x: 0, y: 0 };
+let joystick3D = { active: false, baseX: 0, baseY: 0, knobX: 0, knobY: 0, dx: 0, dy: 0 };
 
-let scale = 1, offsetX = 0, offsetY = 0;
-function resize() {
-  const dpr = window.devicePixelRatio || 1;
-  const cw = window.innerWidth, ch = window.innerHeight;
-  canvas.width = cw * dpr; canvas.height = ch * dpr;
-  canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-  scale = Math.min(cw / W, ch / H);
-  offsetX = (cw - W * scale) / 2; offsetY = (ch - H * scale) / 2;
-  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offsetX, dpr * offsetY);
+function initThree() {
+  const canvas = $('gameCanvas');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0f1a);
+  scene.fog = new THREE.Fog(0x0a0f1a, 30, 80);
+
+  camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(0, 8, 10);
+  camera.lookAt(0, 1, 0);
+
+  // Свет
+  const ambient = new THREE.AmbientLight(0x404060, 0.8);
+  scene.add(ambient);
+  const dir = new THREE.DirectionalLight(0xfff0d0, 1.2);
+  dir.position.set(10, 20, 10);
+  dir.castShadow = true;
+  scene.add(dir);
+
+  // Арена
+  const arenaSize = 40;
+  const floorGeo = new THREE.PlaneGeometry(arenaSize, arenaSize);
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a2540, roughness: 0.9 });
+  arena = new THREE.Mesh(floorGeo, floorMat);
+  arena.rotation.x = -Math.PI / 2;
+  arena.receiveShadow = true;
+  scene.add(arena);
+
+  // Сетка
+  const grid = new THREE.GridHelper(arenaSize, 20, 0x3a5a8a, 0x2a3a5a);
+  grid.position.y = 0.01;
+  scene.add(grid);
+
+  // Стены
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x2a3a5a });
+  const wallH = 2;
+  const wallGeoH = new THREE.BoxGeometry(arenaSize, wallH, 0.5);
+  const wallGeoV = new THREE.BoxGeometry(0.5, wallH, arenaSize);
+  const w1 = new THREE.Mesh(wallGeoH, wallMat); w1.position.set(0, wallH/2, -arenaSize/2); scene.add(w1);
+  const w2 = new THREE.Mesh(wallGeoH, wallMat); w2.position.set(0, wallH/2, arenaSize/2); scene.add(w2);
+  const w3 = new THREE.Mesh(wallGeoV, wallMat); w3.position.set(-arenaSize/2, wallH/2, 0); scene.add(w3);
+  const w4 = new THREE.Mesh(wallGeoV, wallMat); w4.position.set(arenaSize/2, wallH/2, 0); scene.add(w4);
+
+  // Игрок — капсула + билборд
+  const playerGroup = new THREE.Group();
+  const capsuleGeo = new THREE.CapsuleGeometry(0.7, 1.4, 4, 12);
+  const capsuleMat = new THREE.MeshStandardMaterial({ color: 0x4a90d0, emissive: 0x2a5090, emissiveIntensity: 0.5 });
+  const capsule = new THREE.Mesh(capsuleGeo, capsuleMat);
+  capsule.position.y = 1.2;
+  capsule.castShadow = true;
+  playerGroup.add(capsule);
+  playerMesh = playerGroup;
+  scene.add(playerMesh);
+
+  // Билборд игрока (плоскость с фото)
+  const billboardGeo = new THREE.PlaneGeometry(2.2, 2.2);
+  const billboardMat = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide });
+  playerBillboard = new THREE.Mesh(billboardGeo, billboardMat);
+  playerBillboard.position.y = 2.8;
+  playerMesh.add(playerBillboard);
+
+  resizeThree();
+  window.addEventListener('resize', resizeThree);
+
+  // Input
+  window.addEventListener('mousemove', e => {
+    mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  });
+  window.addEventListener('mousedown', e => { if (e.button === 0) mouseDown = true; });
+  window.addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; });
+
+  // Touch
+  canvas.addEventListener('touchstart', onTouchStart3D, { passive: false });
+  canvas.addEventListener('touchmove', onTouchMove3D, { passive: false });
+  canvas.addEventListener('touchend', onTouchEnd3D, { passive: false });
+  canvas.addEventListener('touchcancel', onTouchEnd3D, { passive: false });
+
+  // Кнопки способностей
+  $('abShield').addEventListener('click', () => { if (gameState.running && !gameState.over) activateShield3D(); });
+  $('abUlt').addEventListener('click', () => { if (gameState.running && !gameState.over) activateUlt3D(); });
+
+  $('exitBattleBtn').addEventListener('click', exitBattle3D);
 }
-window.addEventListener('resize', resize);
-resize();
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+let mouseDown = false;
+const touch3D = { moveId: null, moveStart: { x: 0, y: 0 }, moveVec: { x: 0, y: 0 }, aimId: null, aimPos: null };
 
-const keys = {};
-const mouse = { x: W/2, y: H/2, down: false, active: false };
-window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
-window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-
-function screenToLogical(cx, cy) {
-  const rect = canvas.getBoundingClientRect();
-  return { x: (cx - rect.left - offsetX) / scale, y: (cy - rect.top - offsetY) / scale };
-}
-canvas.addEventListener('mousemove', e => { const p = screenToLogical(e.clientX, e.clientY); mouse.x = p.x; mouse.y = p.y; mouse.active = true; });
-canvas.addEventListener('mousedown', e => { if (e.button === 0) { mouse.down = true; mouse.active = true; } });
-canvas.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-const touchState = { moveId: null, moveStart: { x: 0, y: 0 }, moveVec: { x: 0, y: 0 }, aimId: null, aimPos: null };
-function onTouchStart(e) {
+function onTouchStart3D(e) {
   e.preventDefault();
   const rect = canvas.getBoundingClientRect();
   for (const t of e.changedTouches) {
     const cx = t.clientX - rect.left, cy = t.clientY - rect.top;
-    if (cx < rect.width / 2 && touchState.moveId === null) {
-      touchState.moveId = t.identifier; touchState.moveStart = { x: cx, y: cy }; touchState.moveVec = { x: 0, y: 0 };
-    } else if (cx >= rect.width / 2 && touchState.aimId === null) {
-      touchState.aimId = t.identifier; const p = screenToLogical(t.clientX, t.clientY);
-      touchState.aimPos = p; mouse.x = p.x; mouse.y = p.y; mouse.active = true;
+    if (cx < rect.width / 2 && touch3D.moveId === null) {
+      touch3D.moveId = t.identifier;
+      touch3D.moveStart = { x: cx, y: cy };
+      touch3D.moveVec = { x: 0, y: 0 };
+    } else if (cx >= rect.width / 2 && touch3D.aimId === null) {
+      touch3D.aimId = t.identifier;
+      touch3D.aimPos = { x: (cx / rect.width) * 2 - 1, y: -(cy / rect.height) * 2 + 1 };
     }
   }
 }
-function onTouchMove(e) {
+function onTouchMove3D(e) {
   e.preventDefault();
   const rect = canvas.getBoundingClientRect();
   for (const t of e.changedTouches) {
     const cx = t.clientX - rect.left, cy = t.clientY - rect.top;
-    if (t.identifier === touchState.moveId) {
-      const dx = cx - touchState.moveStart.x, dy = cy - touchState.moveStart.y;
+    if (t.identifier === touch3D.moveId) {
+      const dx = cx - touch3D.moveStart.x, dy = cy - touch3D.moveStart.y;
       const len = Math.hypot(dx, dy);
-      if (len > 0.001) { const k = Math.min(1, len / 60); touchState.moveVec.x = (dx/len)*k; touchState.moveVec.y = (dy/len)*k; }
-    } else if (t.identifier === touchState.aimId) {
-      const p = screenToLogical(t.clientX, t.clientY); touchState.aimPos = p; mouse.x = p.x; mouse.y = p.y; mouse.active = true;
+      if (len > 0.001) {
+        const k = Math.min(1, len / 60);
+        touch3D.moveVec.x = (dx / len) * k;
+        touch3D.moveVec.y = (dy / len) * k;
+      }
+    } else if (t.identifier === touch3D.aimId) {
+      touch3D.aimPos = { x: (cx / rect.width) * 2 - 1, y: -(cy / rect.height) * 2 + 1 };
     }
   }
 }
-function onTouchEnd(e) {
+function onTouchEnd3D(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
-    if (t.identifier === touchState.moveId) { touchState.moveId = null; touchState.moveVec = { x: 0, y: 0 }; }
-    else if (t.identifier === touchState.aimId) { touchState.aimId = null; touchState.aimPos = null; }
-  }
-}
-canvas.addEventListener('touchstart', onTouchStart, { passive: false });
-canvas.addEventListener('touchmove', onTouchMove, { passive: false });
-canvas.addEventListener('touchend', onTouchEnd, { passive: false });
-canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
-
-const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-
-class Player {
-  constructor(heroRarity, heroIndex, isMulti) {
-    this.x = isMulti ? 760 : W / 2; this.y = H / 2; this.radius = 34; this.speed = 330;
-    const st = HERO_STATS[heroRarity];
-    const up = heroUpgrades[`${heroRarity}-${heroIndex}`] || { dmg: 0, speed: 0, shield: 0, ult: 0 };
-    this.up = up; this.hp = st.hp; this.maxHp = st.hp;
-    this.dmg = st.dmg * (1 + (boosts.dmg || 0) / 100) * (1 + up.dmg * 0.15) * bonusDamageMultiplier;
-    this.speed *= 1 + (boosts.speed || 0) / 100 + up.speed * 0.08;
-    this.range = st.range; this.fireRate = st.rate;
-    this.fireCool = 0; this.invuln = 0; this.hitFlash = 0;
-    this.aimAngle = 0; this.heroRarity = heroRarity; this.heroIndex = heroIndex;
-    this.img = new Image();
-    const src = HERO_IMGS[heroRarity]?.[heroIndex];
-    if (src && src.startsWith('data:')) { this.imgLoaded = false; this.img.onload = () => this.imgLoaded = true; this.img.src = src; }
-    else this.imgLoaded = false;
-    this.shieldActive = 0;
-    this.shieldMaxCooldown = 15 - up.shield * 1.5; this.shieldCooldown = 0;
-    this.ultMaxCooldown = 12 - up.ult * 1.0; this.ultCooldown = 0;
-  }
-  activateShield() { if (this.shieldCooldown > 0) return false; this.shieldActive = 3 + this.up.shield * 0.5; this.shieldCooldown = this.shieldMaxCooldown; return true; }
-  activateUlt(enemies) { if (this.ultCooldown > 0) return false; this.ultCooldown = this.ultMaxCooldown; const radius = 260 + this.up.ult * 20; for (const e of enemies) { if (e.alive && dist(this, e) < radius) e.hit(this.dmg * (2 + this.up.ult * 0.3)); } return true; }
-  update(dt) {
-    let dx = 0, dy = 0;
-    if (keys['w'] || keys['arrowup'] || keys['ц']) dy -= 1;
-    if (keys['s'] || keys['arrowdown'] || keys['ы']) dy += 1;
-    if (keys['a'] || keys['arrowleft'] || keys['ф']) dx -= 1;
-    if (keys['d'] || keys['arrowright'] || keys['в']) dx += 1;
-    if (touchState.moveId !== null) { dx = touchState.moveVec.x; dy = touchState.moveVec.y; }
-    const len = Math.hypot(dx, dy);
-    if (len > 0.01) { dx /= len; dy /= len; this.x += dx * this.speed * dt; this.y += dy * this.speed * dt; }
-    this.x = clamp(this.x, this.radius, W - this.radius);
-    this.y = clamp(this.y, this.radius, H - this.radius);
-    if (this.fireCool > 0) this.fireCool -= dt;
-    if (this.invuln > 0) this.invuln -= dt;
-    if (this.hitFlash > 0) this.hitFlash -= dt;
-    if (this.shieldActive > 0) this.shieldActive -= dt;
-    if (this.shieldCooldown > 0) this.shieldCooldown -= dt;
-    if (this.ultCooldown > 0) this.ultCooldown -= dt;
-    let targetAngle = null, shouldFire = false;
-    if (touchState.aimId !== null && touchState.aimPos) { targetAngle = Math.atan2(touchState.aimPos.y - this.y, touchState.aimPos.x - this.x); shouldFire = true; }
-    else if (mouse.active && !isTouchDevice) { targetAngle = Math.atan2(mouse.y - this.y, mouse.x - this.x); shouldFire = mouse.down; }
-    else { const nearest = this.findNearestEnemy(); if (nearest) { targetAngle = Math.atan2(nearest.y - this.y, nearest.x - this.x); shouldFire = true; } else targetAngle = this.aimAngle; }
-    if (isTouchDevice && targetAngle !== null) shouldFire = true;
-    if (targetAngle !== null) this.aimAngle = targetAngle;
-    if (shouldFire && this.fireCool <= 0 && targetAngle !== null) { this.shoot(targetAngle); this.fireCool = 1 / this.fireRate; }
-  }
-  findNearestEnemy() { let best = null, bestD = Infinity; for (const e of game.enemies) { if (!e.alive) continue; const d = Math.hypot(e.x - this.x, e.y - this.y); if (d < bestD) { bestD = d; best = e; } } return best; }
-  shoot(angle) { const spread = (Math.random() - 0.5) * 0.08, speed = 820; game.projectiles.push(new Projectile(this.x + Math.cos(angle) * this.radius, this.y + Math.sin(angle) * this.radius, Math.cos(angle + spread) * speed, Math.sin(angle + spread) * speed, this.dmg, '#ffb060')); }
-  hit(dmg) { if (this.invuln > 0 || this.shieldActive > 0) return; this.hp -= dmg; this.invuln = 0.6; this.hitFlash = 0.35; game.hitVignette = 0.4; if (this.hp <= 0) { this.hp = 0; game.over = true; game.win = false; } }
-  draw(ctx) {
-    if (this.shieldActive > 0) { ctx.beginPath(); ctx.arc(this.x, this.y, this.radius + 14, 0, Math.PI * 2); ctx.strokeStyle = `rgba(100, 200, 255, ${0.4 + 0.3 * Math.sin(performance.now()/100)})`; ctx.lineWidth = 5; ctx.stroke(); }
-    const grd = ctx.createRadialGradient(this.x, this.y, 5, this.x, this.y, this.radius + 25);
-    grd.addColorStop(0, 'rgba(80, 180, 255, 0.5)'); grd.addColorStop(1, 'transparent'); ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(this.x, this.y, this.radius + 25, 0, Math.PI * 2); ctx.fill();
-    const blink = this.invuln > 0 && Math.floor(this.invuln * 15) % 2 === 0;
-    if (this.imgLoaded && !blink) { ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.aimAngle + Math.PI / 2); const size = this.radius * 2.4; ctx.beginPath(); ctx.arc(0, 0, size / 2, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(this.img, -size / 2, -size / 2, size, size); ctx.restore(); }
-    else if (!blink) { ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fillStyle = RARITY[this.heroRarity].color; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }
+    if (t.identifier === touch3D.moveId) { touch3D.moveId = null; touch3D.moveVec = { x: 0, y: 0 }; }
+    else if (t.identifier === touch3D.aimId) { touch3D.aimId = null; touch3D.aimPos = null; }
   }
 }
 
-class Projectile {
-  constructor(x, y, vx, vy, dmg, color) {
-    this.x = x; this.y = y; this.vx = vx; this.vy = vy;
-    this.life = 1.2; this.radius = 14; this.rotation = Math.random() * Math.PI * 2;
-    this.alive = true; this.trail = []; this.dmg = dmg; this.color = color || '#ffb060';
-    this.isEnemy = color === '#ff5050';
-  }
-  update(dt) {
-    this.trail.push({ x: this.x, y: this.y, life: 0.22 });
-    if (this.trail.length > 6) this.trail.shift();
-    for (const t of this.trail) t.life -= dt;
-    this.x += this.vx * dt; this.y += this.vy * dt;
-    this.rotation += dt * 15; this.life -= dt;
-    if (this.life <= 0) this.alive = false;
-    if (this.x < -50 || this.x > W + 50 || this.y < -50 || this.y > H + 50) this.alive = false;
-  }
-  draw(ctx) {
-    for (const t of this.trail) { const a = t.life / 0.22; ctx.globalAlpha = a * 0.4; ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(t.x, t.y, 6 * a, 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 1; ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.rotation);
-    ctx.font = '24px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (this.isEnemy) { ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); }
-    else ctx.fillText('🐾', 0, 0);
-    ctx.restore();
-  }
+function resizeThree() {
+  if (!renderer || !camera) return;
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
 }
 
-class Coin {
-  constructor(x, y) { this.x = x; this.y = y; this.vx = (Math.random() - 0.5) * 120; this.vy = (Math.random() - 0.5) * 120; this.radius = 10; this.life = 8; this.alive = true; }
-  update(dt) {
-    this.x += this.vx * dt; this.y += this.vy * dt; this.vx *= 0.96; this.vy *= 0.96; this.life -= dt;
-    if (this.life <= 0) this.alive = false;
-    if (game.player) { const dx = game.player.x - this.x, dy = game.player.y - this.y; const d = Math.hypot(dx, dy); if (d < 150) { this.x += (dx / d) * 200 * dt; this.y += (dy / d) * 200 * dt; } if (d < game.player.radius + 12) { this.alive = false; coins += Math.max(1, Math.round(worldData.multiplierCoins || 1)); } }
+// ---------- Запуск 3D-боя ----------
+function startGame3D(mode) {
+  if (!selectedHero) {
+    if (ownedHeroes.length > 0) selectedHero = { rarity: ownedHeroes[0].rarity, index: ownedHeroes[0].index };
+    else { selectedHero = { rarity: 'common', index: 0 }; ownedHeroes.push({ rarity: 'common', index: 0 }); saveUser(); }
   }
-  draw(ctx) { ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fillStyle = '#ffd040'; ctx.fill(); ctx.strokeStyle = '#806000'; ctx.lineWidth = 2; ctx.stroke(); }
+  $('menu').style.display = 'none';
+  $('gameCanvas').classList.add('show');
+  $('hint').classList.add('show');
+  $('exitBattleBtn').classList.add('show');
+  $('abilityBar').classList.add('show');
+  $('hud3d').classList.add('show');
+  $('adminBtn').classList.remove('show');
+
+  if (!scene) initThree();
+
+  // Сброс сцены
+  for (const e of enemies3D) scene.remove(e.mesh);
+  for (const p of projectiles3D) scene.remove(p.mesh);
+  for (const c of coins3D) scene.remove(c.mesh);
+  for (const pt of particles3D) scene.remove(pt.mesh);
+  enemies3D = []; projectiles3D = []; coins3D = []; particles3D = [];
+
+  // Настройка игрока
+  const r = selectedHero.rarity, i = selectedHero.index;
+  const st = HERO_STATS[r];
+  const up = heroUpgrades[`${r}-${i}`] || { dmg: 0, speed: 0, shield: 0, ult: 0 };
+  player3D = {
+    x: 0, y: 0, z: 0, speed: 8, radius: 1.2,
+    hp: st.hp, maxHp: st.hp,
+    dmg: st.dmg * (1 + (boosts.dmg || 0) / 100) * (1 + up.dmg * 0.15) * bonusDamageMultiplier,
+    fireRate: st.rate, fireCool: 0, invuln: 0,
+    shieldActive: 0, shieldCooldown: 0, shieldMaxCooldown: 15 - up.shield * 1.5,
+    ultCooldown: 0, ultMaxCooldown: 12 - up.ult * 1.0,
+    up
+  };
+  playerMesh.position.set(0, 0, 0);
+
+  // Загружаем текстуру игрока
+  const heroSrc = HERO_IMGS[r]?.[i];
+  if (heroSrc && heroSrc.startsWith('data:')) {
+    const tex = new THREE.TextureLoader().load(heroSrc);
+    playerBillboard.material.map = tex;
+    playerBillboard.material.needsUpdate = true;
+    playerBillboard.visible = true;
+  } else {
+    playerBillboard.visible = false;
+  }
+
+  // Режим
+  const allRarities = ['common','rare','epic','mythic','legendary','mega','godly'];
+  const enemyRarity = mode === 'newyear' ? 'godly' : allRarities[Math.floor(Math.random() * allRarities.length)];
+  const enemyCfg = ENEMY_CONFIG[enemyRarity];
+
+  gameState = {
+    running: true, over: false, win: false,
+    wave: 0, totalWaves: mode === 'newyear' ? 5 : enemyCfg.waves,
+    enemiesToSpawn: 0, spawnTimer: 0, nextWaveIn: 2,
+    difficulty: 1, kills: 0, xpEarned: 0, rewardGiven: false,
+    mode, enemyCfg, enemyRarity, hitVignette: 0
+  };
+
+  updateAbilityUI3D();
+  updateHud3D();
 }
 
-class Enemy {
-  constructor(x, y, cfg, img, type) {
-    this.x = x; this.y = y; this.radius = 30; this.type = type || 'normal';
-    this.hp = cfg.hp; this.maxHp = cfg.hp; this.speed = cfg.speed * (0.9 + Math.random() * 0.2);
-    this.dmg = cfg.dmg; this.attackCool = 0; this.hitFlash = 0; this.alive = true;
-    this.img = img; this.wobble = Math.random() * Math.PI * 2; this.shootCool = 2;
-    if (this.type === 'fast') { this.speed *= 1.5; this.hp *= 0.7; this.radius = 24; }
-    if (this.type === 'tank') { this.speed *= 0.65; this.hp *= 1.8; this.radius = 40; }
-    if (this.type === 'shooter') { this.speed *= 0.8; }
-    this.maxHp = this.hp;
-  }
-  update(dt) {
-    this.wobble += dt * 6;
-    const dx = game.player.x - this.x, dy = game.player.y - this.y; const d = Math.hypot(dx, dy);
-    if (this.type === 'shooter') {
-      if (d > 360) { this.x += (dx / d) * this.speed * dt; this.y += (dy / d) * this.speed * dt; }
-      else if (d < 260) { this.x -= (dx / d) * this.speed * dt; this.y -= (dy / d) * this.speed * dt; }
-      this.shootCool -= dt;
-      if (this.shootCool <= 0 && d < 600) { this.shootCool = 2.2; const ang = Math.atan2(dy, dx); game.projectiles.push(new Projectile(this.x, this.y, Math.cos(ang)*420, Math.sin(ang)*420, this.dmg, '#ff5050')); }
-    } else {
-      if (d > this.radius + game.player.radius - 10) { this.x += (dx / d) * this.speed * dt; this.y += (dy / d) * this.speed * dt; }
-      else { this.attackCool -= dt; if (this.attackCool <= 0) { game.player.hit(this.dmg); this.attackCool = 0.9; } }
+function exitBattle3D() {
+  gameState.running = false;
+  $('menu').style.display = 'flex';
+  $('gameCanvas').classList.remove('show');
+  $('hint').classList.remove('show');
+  $('exitBattleBtn').classList.remove('show');
+  $('abilityBar').classList.remove('show');
+  $('hud3d').classList.remove('show');
+  $('adminBtn').classList.toggle('show', currentUser && currentUser.isAdmin);
+  renderMenu();
+}
+$('exitBattleBtn').addEventListener('click', exitBattle3D);
+
+function updateHud3D() {
+  if (!gameState.running) return;
+  $('hudHp').textContent = Math.ceil(player3D.hp);
+  $('hudMaxHp').textContent = player3D.maxHp;
+  $('hudHpFill').style.width = Math.max(0, (player3D.hp / player3D.maxHp) * 100) + '%';
+  $('hudWave').textContent = gameState.wave;
+  $('hudTotalWaves').textContent = gameState.totalWaves;
+  $('hudEnemies').textContent = enemies3D.length;
+}
+
+function updateAbilityUI3D() {
+  $('abShield').classList.toggle('disabled', player3D.shieldCooldown > 0);
+  $('abShield').innerHTML = `🛡️<small>Щит</small><span class="cd">${player3D.shieldCooldown > 0 ? Math.ceil(player3D.shieldCooldown) + 'с' : ''}</span>`;
+  $('abUlt').classList.toggle('disabled', player3D.ultCooldown > 0);
+  $('abUlt').innerHTML = `💥<small>Ульта</small><span class="cd">${player3D.ultCooldown > 0 ? Math.ceil(player3D.ultCooldown) + 'с' : ''}</span>`;
+}
+
+function activateShield3D() {
+  if (player3D.shieldCooldown > 0) return;
+  player3D.shieldActive = 3 + player3D.up.shield * 0.5;
+  player3D.shieldCooldown = player3D.shieldMaxCooldown;
+  updateAbilityUI3D();
+}
+function activateUlt3D() {
+  if (player3D.ultCooldown > 0) return;
+  player3D.ultCooldown = player3D.ultMaxCooldown;
+  const radius = 6 + player3D.up.ult * 1.5;
+  for (const e of enemies3D) {
+    if (e.alive && Math.hypot(e.x - player3D.x, e.z - player3D.z) < radius) {
+      damageEnemy3D(e, player3D.dmg * (2 + player3D.up.ult * 0.3));
     }
-    if (this.hitFlash > 0) this.hitFlash -= dt;
   }
-  hit(dmg) {
-    this.hp -= dmg; this.hitFlash = 0.12;
-    if (this.hp <= 0) {
-      this.alive = false; game.kills++;
-      if (settings.effectsQuality !== 'low') {
-        for (let i = 0; i < (settings.effectsQuality === 'high' ? 10 : 5); i++) { const a = Math.random() * Math.PI * 2, s = 100 + Math.random() * 150; game.particles.push({ x: this.x, y: this.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5, maxLife: 0.5, color: '#ff6060', size: 4 + Math.random() * 3 }); }
+  updateAbilityUI3D();
+}
+
+function spawnEnemy3D() {
+  const side = Math.floor(Math.random() * 4);
+  let x, z;
+  if (side === 0) { x = (Math.random() - 0.5) * 36; z = -19; }
+  else if (side === 1) { x = 19; z = (Math.random() - 0.5) * 36; }
+  else if (side === 2) { x = (Math.random() - 0.5) * 36; z = 19; }
+  else { x = -19; z = (Math.random() - 0.5) * 36; }
+
+  const r = Math.random();
+  let type = 'normal';
+  if (gameState.wave >= 2 && r < 0.2) type = 'fast';
+  else if (gameState.wave >= 3 && r < 0.35) type = 'tank';
+  else if (gameState.wave >= 4 && r < 0.5) type = 'shooter';
+
+  const cfg = gameState.enemyCfg;
+  const hp = cfg.hp * gameState.difficulty * (type === 'tank' ? 1.8 : type === 'fast' ? 0.7 : 1);
+  const speed = cfg.speed * (type === 'fast' ? 1.5 : type === 'tank' ? 0.65 : type === 'shooter' ? 0.8 : 1) / 50;
+  const dmg = cfg.dmg * (1 + (gameState.difficulty - 1) * 0.12);
+
+  const geo = new THREE.CapsuleGeometry(type === 'tank' ? 0.9 : 0.6, type === 'tank' ? 1.6 : 1.2, 4, 12);
+  const color = type === 'fast' ? 0xd0a020 : type === 'tank' ? 0x5040a0 : type === 'shooter' ? 0x208040 : 0xe04040;
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.3 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, 1.2, z);
+  mesh.castShadow = true;
+  scene.add(mesh);
+
+  // Билборд с картинкой врага
+  const enemySrc = ENEMY_IMGS[gameState.enemyRarity];
+  let billboard = null;
+  if (enemySrc && enemySrc.startsWith('data:')) {
+    const bGeo = new THREE.PlaneGeometry(2, 2);
+    const bMat = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide });
+    const tex = new THREE.TextureLoader().load(enemySrc);
+    bMat.map = tex;
+    billboard = new THREE.Mesh(bGeo, bMat);
+    billboard.position.y = 2.6;
+    mesh.add(billboard);
+  }
+
+  enemies3D.push({
+    x, z, mesh, billboard, type, hp, maxHp: hp, speed, dmg, alive: true,
+    attackCool: 0, shootCool: 2, wobble: Math.random() * Math.PI * 2
+  });
+}
+
+function damageEnemy3D(e, dmg) {
+  e.hp -= dmg;
+  if (e.hp <= 0 && e.alive) {
+    e.alive = false;
+    gameState.kills++;
+    scene.remove(e.mesh);
+    // монеты
+    const coinCount = e.type === 'tank' ? 3 : e.type === 'fast' ? 1 : 2;
+    for (let i = 0; i < coinCount; i++) spawnCoin3D(e.x, e.z);
+    // частицы
+    if (settings.effectsQuality !== 'low') {
+      for (let i = 0; i < 5; i++) {
+        const geo = new THREE.SphereGeometry(0.15, 6, 6);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xff6060 });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(e.x, 1.2, e.z);
+        scene.add(m);
+        particles3D.push({ mesh: m, vx: (Math.random() - 0.5) * 6, vy: Math.random() * 4 + 2, vz: (Math.random() - 0.5) * 6, life: 0.5, maxLife: 0.5 });
       }
-      const coinCount = this.type === 'tank' ? 3 : this.type === 'fast' ? 1 : 2;
-      for (let i = 0; i < coinCount; i++) game.coins.push(new Coin(this.x, this.y));
     }
-  }
-  draw(ctx) {
-    const size = this.radius * 2.4; const wobbleOffset = Math.sin(this.wobble) * 3;
-    if (this.img && this.img.complete && this.img.naturalWidth > 0) {
-      ctx.save(); ctx.translate(this.x, this.y + wobbleOffset); ctx.rotate(Math.sin(this.wobble * 0.5) * 0.08);
-      ctx.beginPath(); ctx.arc(0, 0, size / 2, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(this.img, -size / 2, -size / 2, size, size);
-      if (this.hitFlash > 0) { ctx.globalAlpha = this.hitFlash * 4; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, size / 2, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
-      ctx.beginPath(); ctx.arc(this.x, this.y + wobbleOffset, size / 2, 0, Math.PI * 2);
-      const strokeC = this.type === 'fast' ? '#ffd040' : this.type === 'tank' ? '#6040ff' : this.type === 'shooter' ? '#40ff80' : '#ff5050';
-      ctx.strokeStyle = this.hitFlash > 0 ? '#fff' : strokeC; ctx.lineWidth = 3; ctx.stroke();
-    } else {
-      ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-      const fillC = this.type === 'fast' ? '#d0a020' : this.type === 'tank' ? '#5040a0' : this.type === 'shooter' ? '#208040' : '#e04040';
-      ctx.fillStyle = this.hitFlash > 0 ? '#fff' : fillC; ctx.fill(); ctx.strokeStyle = '#500'; ctx.lineWidth = 3; ctx.stroke();
-    }
-    const w = 50, y = this.y - this.radius - 16; ctx.fillStyle = '#222'; ctx.fillRect(this.x - w/2, y, w, 6); ctx.fillStyle = '#ff5050'; ctx.fillRect(this.x - w/2, y, w * (this.hp / this.maxHp), 6);
   }
 }
 
-class GameController {
-  constructor() {
-    this.running = false; this.over = false; this.win = false;
-    this.player = null; this.enemies = []; this.projectiles = []; this.coins = []; this.particles = [];
-    this.kills = 0; this.wave = 0; this.totalWaves = 10;
-    this.spawnTimer = 1.5; this.difficulty = 1;
-    this.enemyCfg = null; this.enemyImg = null;
-    this.hitVignette = 0; this.mode = 'single';
-    this.inWave = false; this.enemiesToSpawn = 0; this.nextWaveIn = 2;
-    this.rewardGiven = false; this.xpEarned = 0; this.isMulti = false;
+function spawnCoin3D(x, z) {
+  const geo = new THREE.CylinderGeometry(0.3, 0.3, 0.1, 12);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffd040, emissive: 0x806000, emissiveIntensity: 0.5 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x + (Math.random() - 0.5) * 2, 0.5, z + (Math.random() - 0.5) * 2);
+  mesh.rotation.x = Math.PI / 2;
+  scene.add(mesh);
+  coins3D.push({ x: mesh.position.x, z: mesh.position.z, mesh, life: 8 });
+}
+
+function spawnProjectile3D(fromX, fromZ, targetX, targetZ, dmg, isEnemy) {
+  const geo = new THREE.SphereGeometry(isEnemy ? 0.3 : 0.25, 8, 8);
+  const mat = new THREE.MeshBasicMaterial({ color: isEnemy ? 0xff5050 : 0xffb060 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(fromX, 1.5, fromZ);
+  scene.add(mesh);
+  const dx = targetX - fromX, dz = targetZ - fromZ;
+  const len = Math.hypot(dx, dz) || 1;
+  const speed = 25;
+  projectiles3D.push({ x: fromX, z: fromZ, vx: (dx/len)*speed, vz: (dz/len)*speed, mesh, dmg, isEnemy, life: 2 });
+}
+
+// ---------- Обновление 3D-боя ----------
+function update3D(dt) {
+  if (!gameState.running || gameState.over) return;
+
+  // Управление движением
+  let moveX = 0, moveZ = 0;
+  if (keys['w'] || keys['arrowup'] || keys['ц']) moveZ -= 1;
+  if (keys['s'] || keys['arrowdown'] || keys['ы']) moveZ += 1;
+  if (keys['a'] || keys['arrowleft'] || keys['ф']) moveX -= 1;
+  if (keys['d'] || keys['arrowright'] || keys['в']) moveX += 1;
+  if (touch3D.moveId !== null) { moveX = touch3D.moveVec.x; moveZ = touch3D.moveVec.y; }
+  const len = Math.hypot(moveX, moveZ);
+  if (len > 0.01) {
+    moveX /= len; moveZ /= len;
+    player3D.x += moveX * player3D.speed * dt;
+    player3D.z += moveZ * player3D.speed * dt;
+    player3D.x = Math.max(-18, Math.min(18, player3D.x));
+    player3D.z = Math.max(-18, Math.min(18, player3D.z));
+    playerMesh.position.set(player3D.x, 0, player3D.z);
   }
-  start(heroSel, enemyRarity, mode, isMulti) {
-    this.running = true; this.over = false; this.win = false; this.mode = mode || 'single';
-    this.rewardGiven = false; this.xpEarned = 0; this.isMulti = !!isMulti;
-    this.player = new Player(heroSel.rarity, heroSel.index, this.isMulti);
-    this.enemies = []; this.projectiles = []; this.coins = []; this.particles = [];
-    this.kills = 0; this.wave = 0; this.difficulty = isMulti ? 2 : 1;
-    this.spawnTimer = 1.5; this.enemyRarity = enemyRarity;
-    this.enemyCfg = ENEMY_CONFIG[enemyRarity];
-    this.totalWaves = this.mode === 'newyear' ? 5 : this.enemyCfg.waves;
-    this.hitVignette = 0;
-    this.enemyImg = new Image();
-    const src = ENEMY_IMGS[enemyRarity];
-    if (src && src.startsWith('data:')) this.enemyImg.src = src; else this.enemyImg = null;
-    resize(); this.nextWaveIn = 1.5; this.inWave = false; this.enemiesToSpawn = 0;
-    updateAbilityUI();
+
+  // Прицел (3D-луч от камеры)
+  const raycaster = new THREE.Raycaster();
+  const aimNDC = touch3D.aimPos || { x: mouseNDC.x, y: mouseNDC.y };
+  raycaster.setFromCamera(aimNDC, camera);
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const aimPoint = new THREE.Vector3();
+  raycaster.ray.intersectPlane(groundPlane, aimPoint);
+  const aimX = aimPoint.x, aimZ = aimPoint.z;
+
+  // Стрельба
+  player3D.fireCool -= dt;
+  if (player3D.fireCool <= 0 && (mouseDown || touch3D.aimId !== null || isTouchDevice)) {
+    player3D.fireCool = 1 / player3D.fireRate;
+    spawnProjectile3D(player3D.x, player3D.z, aimX, aimZ, player3D.dmg, false);
   }
-  stop() { this.running = false; }
-  spawnEnemy() {
-    const side = Math.floor(Math.random() * 4); let x, y;
-    if (side === 0) { x = Math.random() * W; y = -60; } else if (side === 1) { x = W + 60; y = Math.random() * H; }
-    else if (side === 2) { x = Math.random() * W; y = H + 60; } else { x = -60; y = Math.random() * H; }
-    const r = Math.random(); let type = 'normal';
-    if (this.wave >= 2 && r < 0.2) type = 'fast'; else if (this.wave >= 3 && r < 0.35) type = 'tank'; else if (this.wave >= 4 && r < 0.5) type = 'shooter';
-    const e = new Enemy(x, y, this.enemyCfg, this.enemyImg, type);
-    e.hp *= this.difficulty; e.maxHp = e.hp; e.speed *= 1 + (this.difficulty - 1) * 0.15; e.dmg *= 1 + (this.difficulty - 1) * 0.12;
-    this.enemies.push(e);
-  }
-  giveReward() {
-    if (this.rewardGiven) return; this.rewardGiven = true;
-    const wavesDone = Math.min(this.wave, this.totalWaves);
-    const baseReward = wavesDone * 5 + (this.win ? this.enemyCfg.reward : 0);
-    const reward = Math.round(baseReward * (worldData.multiplierPaws || 1));
-    paws += reward;
-    const xpGain = Math.round((wavesDone * 20 + this.kills * 2) * (worldData.multiplierXp || 1));
-    this.xpEarned = xpGain; bp.xp += xpGain;
-    while (bp.xp >= 100 && bp.level < BP_MAX_LEVEL) { bp.xp -= 100; bp.level++; }
-    if (this.mode === 'newyear') { const coneReward = 1 + Math.floor(Math.random() * 10); cones += coneReward; showToast(`🎄 +${coneReward} шишек!`); }
-    if (currentUser) {
-      currentUser.stats = currentUser.stats || { kills: 0, waves: 0, wins: 0, games: 0, bossKills: 0, bossesSeen: 0 };
-      currentUser.stats.kills = (currentUser.stats.kills || 0) + this.kills;
-      currentUser.stats.waves = (currentUser.stats.waves || 0) + wavesDone;
-      currentUser.stats.games = (currentUser.stats.games || 0) + 1;
-      if (this.win) currentUser.stats.wins = (currentUser.stats.wins || 0) + 1;
+  if (player3D.invuln > 0) player3D.invuln -= dt;
+  if (player3D.shieldActive > 0) player3D.shieldActive -= dt;
+  if (player3D.shieldCooldown > 0) player3D.shieldCooldown -= dt;
+  if (player3D.ultCooldown > 0) player3D.ultCooldown -= dt;
+
+  // Волны
+  if (gameState.enemiesToSpawn > 0) {
+    gameState.spawnTimer -= dt;
+    if (gameState.spawnTimer <= 0) {
+      spawnEnemy3D();
+      gameState.enemiesToSpawn--;
+      gameState.spawnTimer = Math.max(0.25, 0.8 - gameState.wave * 0.04);
     }
-    saveUser(); showToast(`+${reward} 🐾 · +${xpGain} XP БП`);
+  } else if (enemies3D.length === 0) {
+    if (gameState.wave >= gameState.totalWaves) {
+      gameState.over = true; gameState.win = true;
+      giveReward3D();
+      return;
+    }
+    gameState.nextWaveIn -= dt;
+    if (gameState.nextWaveIn <= 0) {
+      gameState.wave++;
+      gameState.enemiesToSpawn = 4 + gameState.wave * 2;
+      gameState.spawnTimer = 0;
+      gameState.nextWaveIn = 2.5;
+      gameState.difficulty = 1 + gameState.wave * 0.15;
+    }
   }
-  update(dt) {
-    if (!this.running || this.over) return;
-    if (!this.inWave) {
-      this.nextWaveIn -= dt;
-      if (this.nextWaveIn <= 0) {
-        this.wave++;
-        if (this.wave > this.totalWaves) { this.over = true; this.win = true; this.giveReward(); return; }
-        this.inWave = true; this.enemiesToSpawn = (4 + this.wave * 2) * (this.isMulti ? 2 : 1); this.spawnTimer = 0;
+
+  // Враги
+  for (const e of enemies3D) {
+    if (!e.alive) continue;
+    const dx = player3D.x - e.x, dz = player3D.z - e.z;
+    const d = Math.hypot(dx, dz);
+    if (e.type === 'shooter') {
+      if (d > 8) { e.x += (dx/d) * e.speed * dt; e.z += (dz/d) * e.speed * dt; }
+      else if (d < 5) { e.x -= (dx/d) * e.speed * dt; e.z -= (dz/d) * e.speed * dt; }
+      e.shootCool -= dt;
+      if (e.shootCool <= 0 && d < 15) {
+        e.shootCool = 2.2;
+        spawnProjectile3D(e.x, e.z, player3D.x, player3D.z, e.dmg, true);
       }
     } else {
-      if (this.enemiesToSpawn > 0) { this.spawnTimer -= dt; if (this.spawnTimer <= 0) { this.spawnEnemy(); this.enemiesToSpawn--; this.spawnTimer = Math.max(0.25, 0.8 - this.wave * 0.04); } }
-      else if (this.enemies.length === 0) { this.inWave = false; this.nextWaveIn = 2.5; this.difficulty = (this.isMulti ? 2 : 1) + this.wave * 0.15; }
-    }
-    this.player.update(dt);
-    for (const e of this.enemies) e.update(dt);
-    this.enemies = this.enemies.filter(e => e.alive);
-    for (const p of this.projectiles) p.update(dt);
-    for (const p of this.projectiles) {
-      if (!p.alive) continue;
-      if (p.isEnemy) { if (this.player.invuln <= 0 && this.player.shieldActive <= 0 && dist(p, this.player) < p.radius + this.player.radius - 8) { this.player.hit(p.dmg); p.alive = false; } }
-      else { for (const e of this.enemies) { if (!e.alive) continue; if (dist(p, e) < p.radius + e.radius - 6) { e.hit(p.dmg); p.alive = false; if (settings.effectsQuality !== 'low') { for (let i = 0; i < 3; i++) { const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * 120; this.particles.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.3, maxLife: 0.3, color: '#ffb060', size: 3 }); } } break; } } }
-    }
-    this.projectiles = this.projectiles.filter(p => p.alive);
-    for (const c of this.coins) c.update(dt);
-    this.coins = this.coins.filter(c => c.alive);
-    for (const pt of this.particles) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.94; pt.vy *= 0.94; pt.life -= dt; }
-    this.particles = this.particles.filter(p => p.life > 0);
-    if (this.hitVignette > 0) this.hitVignette -= dt;
-    if (this.over && !this.rewardGiven) this.giveReward();
-  }
-  draw(ctx) {
-    if (!this.running) return;
-    const bg = ctx.createRadialGradient(W/2, H/2, 100, W/2, H/2, Math.max(W, H));
-    if (this.mode === 'newyear') { bg.addColorStop(0, '#2a1a25'); bg.addColorStop(1, '#0f080a'); }
-    else { bg.addColorStop(0, '#1a2540'); bg.addColorStop(1, '#0a0f1a'); }
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(80, 120, 200, 0.06)'; ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    if (touchState.aimPos || (mouse.active && !isTouchDevice)) this.drawCrosshair(ctx);
-    for (const c of this.coins) c.draw(ctx);
-    for (const e of this.enemies) e.draw(ctx);
-    for (const p of this.projectiles) p.draw(ctx);
-    this.player.draw(ctx);
-    for (const pt of this.particles) { const a = pt.life / pt.maxLife; ctx.globalAlpha = a; ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size * a, 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 1;
-    if (this.hitVignette > 0 || this.player.invuln > 0) {
-      const alpha = this.hitVignette > 0 ? this.hitVignette * 0.5 : 0.15;
-      const grd = ctx.createRadialGradient(W/2, H/2, 150, W/2, H/2, Math.max(W, H));
-      grd.addColorStop(0, 'transparent'); grd.addColorStop(1, `rgba(255, 0, 0, ${alpha})`);
-      ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
-    }
-    ctx.fillStyle = 'rgba(10, 15, 25, 0.85)'; ctx.fillRect(0, 0, W, 54);
-    ctx.fillStyle = '#3a4a6a'; ctx.fillRect(0, 54, W, 2);
-    ctx.font = 'bold 17px Arial'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff'; ctx.fillText('❤️', 20, 27);
-    const hpW = 240; ctx.fillStyle = '#333'; ctx.fillRect(50, 15, hpW, 22);
-    const hpPct = this.player.hp / this.player.maxHp;
-    ctx.fillStyle = hpPct > 0.5 ? '#4dff4d' : hpPct > 0.25 ? '#ffcc00' : '#ff3333'; ctx.fillRect(50, 15, hpW * hpPct, 22);
-    ctx.strokeStyle = '#666'; ctx.lineWidth = 2; ctx.strokeRect(50, 15, hpW, 22);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 15px Arial'; ctx.textAlign = 'center';
-    ctx.fillText(`${Math.ceil(this.player.hp)}/${this.player.maxHp}`, 50 + hpW/2, 27);
-    ctx.textAlign = 'left'; ctx.font = 'bold 20px Arial';
-    ctx.fillStyle = '#ffd070'; ctx.fillText(`🐾 ${paws}`, 340, 27);
-    ctx.fillStyle = '#ffe070'; ctx.fillText(`🪙 ${coins}`, 520, 27);
-    ctx.fillStyle = '#a0c0ff'; ctx.font = 'bold 18px Arial';
-    ctx.fillText(`Волна: ${this.wave}/${this.totalWaves}`, 720, 27);
-    ctx.fillStyle = '#ff9090'; ctx.font = '16px Arial';
-    ctx.fillText(`Врагов: ${this.enemies.length}`, 950, 27);
-    ctx.fillStyle = '#a0ffa0'; ctx.font = '16px Arial';
-    ctx.fillText(`Ур. БП: ${bp.level}`, 1150, 27);
-    if (this.isMulti) { ctx.fillStyle = '#ffd070'; ctx.font = 'bold 16px Arial'; ctx.fillText('👥 МУЛЬТИПЛЕЕР ×2', 1320, 27); }
-    if (touchState.moveId !== null) {
-      const sx = (touchState.moveStart.x - offsetX) / scale, sy = (touchState.moveStart.y - offsetY) / scale; const baseR = 60 / scale;
-      ctx.beginPath(); ctx.arc(sx, sy, baseR, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'; ctx.fill(); ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = 2; ctx.stroke();
-      const knobX = sx + touchState.moveVec.x * baseR, knobY = sy + touchState.moveVec.y * baseR;
-      ctx.beginPath(); ctx.arc(knobX, knobY, baseR * 0.45, 0, Math.PI * 2); ctx.fillStyle = 'rgba(120, 200, 255, 0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'; ctx.lineWidth = 2; ctx.stroke();
-    }
-    if (this.over) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)'; ctx.fillRect(0, 0, W, H); ctx.textAlign = 'center';
-      if (this.win) {
-        ctx.fillStyle = '#50ff80'; ctx.font = 'bold 64px Arial'; ctx.fillText('ПОБЕДА!', W / 2, H / 2 - 100);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 28px Arial'; ctx.fillText(`Ты пережил все ${this.totalWaves} волн!`, W / 2, H / 2 - 30);
-        ctx.fillStyle = '#ffd070'; ctx.font = 'bold 32px Arial'; ctx.fillText(`+${Math.round((this.totalWaves * 5 + this.enemyCfg.reward) * (worldData.multiplierPaws || 1))} 🐾`, W / 2, H / 2 + 30);
-        ctx.fillStyle = '#a0c0ff'; ctx.font = 'bold 22px Arial'; ctx.fillText(`+${this.xpEarned} XP БП`, W / 2, H / 2 + 70);
+      if (d > 1.8) {
+        e.x += (dx/d) * e.speed * dt; e.z += (dz/d) * e.speed * dt;
       } else {
-        ctx.fillStyle = '#ff5050'; ctx.font = 'bold 64px Arial'; ctx.fillText('ТЕБЯ ЗАЛАПАЛИ!', W / 2, H / 2 - 100);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 28px Arial'; ctx.fillText(`Дошёл до волны ${this.wave}/${this.totalWaves}`, W / 2, H / 2 - 30);
-        ctx.fillText(`Награда: +${Math.round(Math.min(this.wave, this.totalWaves) * 5 * (worldData.multiplierPaws || 1))} 🐾`, W / 2, H / 2 + 20);
-        ctx.fillStyle = '#a0c0ff'; ctx.font = 'bold 22px Arial'; ctx.fillText(`+${this.xpEarned} XP БП`, W / 2, H / 2 + 60);
+        e.attackCool -= dt;
+        if (e.attackCool <= 0) {
+          hitPlayer3D(e.dmg); e.attackCool = 0.9;
+        }
       }
-      ctx.fillStyle = '#80c0ff'; ctx.font = 'bold 24px Arial'; ctx.fillText('Нажми «Выйти в меню» сверху', W / 2, H / 2 + 140);
-      ctx.textAlign = 'left';
+    }
+    e.mesh.position.set(e.x, 1.2, e.z);
+    if (e.billboard) e.billboard.lookAt(camera.position);
+  }
+  enemies3D = enemies3D.filter(e => e.alive);
+
+  // Снаряды
+  for (const p of projectiles3D) {
+    p.x += p.vx * dt; p.z += p.vz * dt; p.life -= dt;
+    p.mesh.position.set(p.x, 1.5, p.z);
+    if (p.life <= 0 || p.x < -20 || p.x > 20 || p.z < -20 || p.z > 20) { p.alive = false; scene.remove(p.mesh); continue; }
+    if (p.isEnemy) {
+      if (player3D.invuln <= 0 && player3D.shieldActive <= 0 && Math.hypot(p.x - player3D.x, p.z - player3D.z) < 1.4) {
+        hitPlayer3D(p.dmg); p.alive = false; scene.remove(p.mesh);
+      }
+    } else {
+      for (const e of enemies3D) {
+        if (!e.alive) continue;
+        if (Math.hypot(p.x - e.x, p.z - e.z) < (e.type === 'tank' ? 1.6 : 1.2)) {
+          damageEnemy3D(e, p.dmg); p.alive = false; scene.remove(p.mesh); break;
+        }
+      }
     }
   }
-  drawCrosshair(ctx) {
-    const x = mouse.x, y = mouse.y;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x - 8, y); ctx.moveTo(x + 8, y); ctx.lineTo(x + 22, y); ctx.moveTo(x, y - 22); ctx.lineTo(x, y - 8); ctx.moveTo(x, y + 8); ctx.lineTo(x, y + 22); ctx.stroke();
-    ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+  projectiles3D = projectiles3D.filter(p => p.alive);
+
+  // Монеты
+  for (const c of coins3D) {
+    c.life -= dt;
+    const dx = player3D.x - c.x, dz = player3D.z - c.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 4) { c.x += (dx/d) * 12 * dt; c.z += (dz/d) * 12 * dt; c.mesh.position.set(c.x, 0.5, c.z); }
+    if (d < 1.2) { c.alive = false; scene.remove(c.mesh); coins += Math.max(1, Math.round(worldData.multiplierCoins || 1)); }
+    if (c.life <= 0) { c.alive = false; scene.remove(c.mesh); }
+  }
+  coins3D = coins3D.filter(c => c.alive);
+
+  // Частицы
+  for (const pt of particles3D) {
+    pt.life -= dt;
+    pt.mesh.position.x += pt.vx * dt;
+    pt.mesh.position.y += pt.vy * dt;
+    pt.mesh.position.z += pt.vz * dt;
+    pt.vy -= 10 * dt;
+    pt.mesh.scale.setScalar(Math.max(0.01, pt.life / pt.maxLife));
+    if (pt.life <= 0) scene.remove(pt.mesh);
+  }
+  particles3D = particles3D.filter(p => p.life > 0);
+
+  // Камера от 3-го лица
+  const camTarget = new THREE.Vector3(player3D.x, 1.5, player3D.z);
+  const camOffset = new THREE.Vector3(0, 8, 10);
+  camera.position.lerp(camTarget.clone().add(camOffset), 0.1);
+  camera.lookAt(camTarget);
+
+  // Билборд игрока смотрит на камеру
+  playerBillboard.lookAt(camera.position);
+
+  updateHud3D();
+  updateAbilityUI3D();
+}
+
+function hitPlayer3D(dmg) {
+  if (player3D.invuln > 0 || player3D.shieldActive > 0) return;
+  player3D.hp -= dmg;
+  player3D.invuln = 0.6;
+  if (player3D.hp <= 0) {
+    player3D.hp = 0;
+    gameState.over = true; gameState.win = false;
+    giveReward3D();
   }
 }
 
-const game = new GameController();
-function updateAbilityUI() {
-  if (!game.player) return; const p = game.player;
-  $('abShield').classList.toggle('disabled', p.shieldCooldown > 0);
-  $('abShield').innerHTML = `🛡️<small>Щит</small><span class="cd">${p.shieldCooldown > 0 ? Math.ceil(p.shieldCooldown) + 'с' : ''}</span>`;
-  $('abUlt').classList.toggle('disabled', p.ultCooldown > 0);
-  $('abUlt').innerHTML = `💥<small>Ульта</small><span class="cd">${p.ultCooldown > 0 ? Math.ceil(p.ultCooldown) + 'с' : ''}</span>`;
+function giveReward3D() {
+  if (gameState.rewardGiven) return;
+  gameState.rewardGiven = true;
+  const wavesDone = Math.min(gameState.wave, gameState.totalWaves);
+  const baseReward = wavesDone * 5 + (gameState.win ? gameState.enemyCfg.reward : 0);
+  const reward = Math.round(baseReward * (worldData.multiplierPaws || 1));
+  paws += reward;
+  const xpGain = Math.round((wavesDone * 20 + gameState.kills * 2) * (worldData.multiplierXp || 1));
+  gameState.xpEarned = xpGain;
+  bp.xp += xpGain;
+  while (bp.xp >= 100 && bp.level < BP_MAX_LEVEL) { bp.xp -= 100; bp.level++; }
+  if (gameState.mode === 'newyear') {
+    const coneReward = 1 + Math.floor(Math.random() * 10);
+    cones += coneReward;
+    showToast(`🎄 +${coneReward} шишек!`);
+  }
+  if (currentUser) {
+    currentUser.stats = currentUser.stats || { kills: 0, waves: 0, wins: 0, games: 0, bossKills: 0, bossesSeen: 0 };
+    currentUser.stats.kills = (currentUser.stats.kills || 0) + gameState.kills;
+    currentUser.stats.waves = (currentUser.stats.waves || 0) + wavesDone;
+    currentUser.stats.games = (currentUser.stats.games || 0) + 1;
+    if (gameState.win) currentUser.stats.wins = (currentUser.stats.wins || 0) + 1;
+  }
+  saveUser();
+  showToast(`+${reward} 🐾 · +${xpGain} XP БП`);
 }
-$('abShield').addEventListener('click', () => { if (game.player && game.running && !game.over) { game.player.activateShield(); updateAbilityUI(); } });
-$('abUlt').addEventListener('click', () => { if (game.player && game.running && !game.over) { game.player.activateUlt(game.enemies); updateAbilityUI(); } });
 
-let last = performance.now(); let lastFpsUpdate = 0, frames = 0, currentFps = 0;
+// ============================================================
+//  ЦИКЛ
+// ============================================================
+let last = performance.now();
+let lastFpsUpdate = 0, frames = 0, currentFps = 0;
 function loop(now) {
-  const limit = settings.fpsLimit || 0; const minFrame = limit > 0 ? 1000 / limit : 0;
+  const limit = settings.fpsLimit || 0;
+  const minFrame = limit > 0 ? 1000 / limit : 0;
   if (limit > 0 && now - last < minFrame - 1) { requestAnimationFrame(loop); return; }
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  game.update(dt);
-  if (game.running) { game.draw(ctx); updateAbilityUI(); }
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (gameState.running) {
+    update3D(dt);
+    if (renderer) renderer.render(scene, camera);
+  }
+
   frames++;
   if (now - lastFpsUpdate >= 1000) {
     currentFps = frames; frames = 0; lastFpsUpdate = now;
@@ -2355,8 +2168,14 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
 
+// Кнопки "Играть"
+$('playSingle').addEventListener('click', () => startGame3D('single'));
+$('playNY').addEventListener('click', () => startGame3D('newyear'));
+
+// Старт
+initThree();
+requestAnimationFrame(loop);
 showAuth();
 </script>
 </body>
