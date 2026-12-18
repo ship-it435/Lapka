@@ -1,746 +1,682 @@
+require('dotenv').config();
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const cors = require('cors');
-const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
+const { createClient } = require('@supabase/supabase-js');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const SUPER_ADMIN_NICK = 'Burmaldez';
-const DB_FILE = path.join(__dirname, 'data.json');
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_KEY,
+  { auth: { persistSession: false } }
+);
 
 app.use(cors());
-app.use(express.json({ limit: '20mb' }));
+app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ============================================================
-//  БАЗА
+//  ХЕЛПЕРЫ
 // ============================================================
-let db = {
-  users: {},
-  market: [],
-  notifications: {},
-  chat: [],
-  devlog: [],
-  seasons: [],
-  customImages: {},
-  supportTickets: [],     // [{id, nick, title, messages:[{from,text,time}], closed}]
-  suggestionTickets: [],
-  lobbies: {},            // {id, host, mode, players:[], chat:[], started:false, gameState:{}}
-  world: {
-    multiplierPaws: 1, multiplierCoins: 1, multiplierXp: 1,
-    eventActive: false, announcement: '', currentSeason: 1
-  },
-  adminLog: [],
-  rateLimits: {}          // античит
-};
-
-if (fs.existsSync(DB_FILE)) {
-  try {
-    const loaded = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
-    db = { ...db, ...loaded, world: { ...db.world, ...(loaded.world || {}) } };
-  } catch (e) { console.warn('DB load error', e); }
-}
-function saveDb() {
-  try { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); } catch (e) {}
-}
-
-// ============================================================
-//  АНТИЧИТ + RATE LIMIT
-// ============================================================
-function rateLimit(key, maxPerWindow, windowMs) {
-  if (!db.rateLimits) db.rateLimits = {};
-  const now = Date.now();
-  if (!db.rateLimits[key]) db.rateLimits[key] = [];
-  db.rateLimits[key] = db.rateLimits[key].filter(t => now - t < windowMs);
-  if (db.rateLimits[key].length >= maxPerWindow) return false;
-  db.rateLimits[key].push(now);
-  return true;
+function dbToUser(row) {
+  return {
+    nick: row.nick,
+    isAdmin: row.is_admin,
+    isBanned: row.is_banned,
+    paws: row.paws,
+    coins: row.coins,
+    cones: row.cones,
+    cases: row.cases,
+    ownedHeroes: row.owned_heroes,
+    everOwned: row.ever_owned,
+    selectedHero: row.selected_hero,
+    heroUpgrades: row.hero_upgrades,
+    boosts: row.boosts,
+    friends: row.friends,
+    bp: row.bp,
+    streak: row.streak || 0,
+    lastDaily: row.last_daily,
+    dailyClaimedToday: row.daily_claimed_today || false,
+    quests: row.quests || { daily: [], weekly: [], lastDaily: null, lastWeekly: null },
+    achievements: row.achievements || [],
+    stats: row.stats || { kills: 0, waves: 0, wins: 0, games: 0, bossKills: 0, bossesSeen: 0 },
+    pity: row.pity || { common: 0, epic: 0, legendary: 0, mythic: 0, mega: 0, godly: 0 },
+    cosmetics: row.cosmetics || { owned: [], equipped: { frame: null, title: null } },
+    selectedMap: row.selected_map || 'arena'
+  };
 }
 
-const lastSaveTime = {};
-const SAVE_COOLDOWN_MS = 500;
-function canSave(nick) {
-  const now = Date.now();
-  if (lastSaveTime[nick] && now - lastSaveTime[nick] < SAVE_COOLDOWN_MS) return false;
-  lastSaveTime[nick] = now;
-  return true;
+async function isAdmin(nick) {
+  const { data } = await supabase.from('players').select('is_admin').eq('nick', nick).maybeSingle();
+  return !!data?.is_admin;
 }
-function clampDelta(cur, next, maxDelta) {
-  if (typeof next !== 'number' || next < 0) return cur;
-  const diff = next - cur;
-  if (diff > maxDelta) return cur + maxDelta;
-  return next;
+async function isSuperAdmin(nick) {
+  return nick === SUPER_ADMIN_NICK;
 }
-function logAdmin(adminNick, action, target, details) {
-  if (!db.adminLog) db.adminLog = [];
-  db.adminLog.unshift({ time: Date.now(), admin: adminNick, action, target, details: details || '' });
-  if (db.adminLog.length > 300) db.adminLog.pop();
+async function notify(nick, text) {
+  await supabase.from('notifications').insert({ nick, text });
 }
-function notify(nick, text) {
-  if (!db.notifications) db.notifications = {};
-  if (!db.notifications[nick]) db.notifications[nick] = [];
-  db.notifications[nick].unshift({ text, time: Date.now(), read: false });
-  if (db.notifications[nick].length > 30) db.notifications[nick].pop();
-}
-
-// ============================================================
-//  ХЭШ-ЗАЩИТА КЛИЕНТСКИХ ДАННЫХ
-// ============================================================
-function hashSaveData(nick, paws, coins, cones, cases, ownedHeroes) {
-  const raw = `${nick}:${paws}:${coins}:${cones}:${JSON.stringify(cases || {})}:${JSON.stringify(ownedHeroes || [])}`;
-  return crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16);
+async function logAdmin(adminNick, action, target, details) {
+  await supabase.from('admin_log').insert({ admin: adminNick, action, target: target || '', details: details || '' });
 }
 
 // ============================================================
 //  АККАУНТЫ
 // ============================================================
-app.post('/api/register', (req, res) => {
+app.post('/api/register', async (req, res) => {
   const { nick, pass } = req.body || {};
-  if (!rateLimit('reg:' + (req.ip || 'unknown'), 3, 60000)) return res.status(429).json({ error: 'Слишком часто' });
   if (!nick || nick.length < 2) return res.status(400).json({ error: 'Ник минимум 2 символа' });
   if (!pass || pass.length < 3) return res.status(400).json({ error: 'Пароль минимум 3 символа' });
-  if (db.users[nick]) return res.status(400).json({ error: 'Ник занят' });
+  const { data: existing } = await supabase.from('players').select('nick').eq('nick', nick).maybeSingle();
+  if (existing) return res.status(400).json({ error: 'Ник занят' });
 
-  db.users[nick] = {
+  const { data, error } = await supabase.from('players').insert({
     nick, pass: bcrypt.hashSync(pass, 10),
-    isAdmin: nick === SUPER_ADMIN_NICK,
-    isBanned: false,
-    paws: 100, coins: 50, cones: 0,
-    cases: { common: 1, epic: 0, legendary: 0, mythic: 0, mega: 0, godly: 0 },
-    ownedHeroes: [], everOwned: [], selectedHero: null,
-    heroUpgrades: {}, boosts: { dmg: 0, speed: 0 },
-    friends: [],
-    bp: { level: 1, xp: 0, freeClaimed: 0, paidClaimed: 0, paid: false, freeAllUnlocked: false, paidAllUnlocked: false },
-    createdAt: Date.now()
-  };
-  saveDb();
-  res.json({ ok: true, user: publicUser(db.users[nick]) });
+    is_admin: nick === SUPER_ADMIN_NICK,
+    cases: { common: 1, epic: 0, legendary: 0, mythic: 0, mega: 0, godly: 0 }
+  }).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true, user: dbToUser(data) });
 });
 
-app.post('/api/login', (req, res) => {
+app.post('/api/login', async (req, res) => {
   const { nick, pass } = req.body || {};
-  if (!rateLimit('login:' + (req.ip || 'unknown'), 10, 60000)) return res.status(429).json({ error: 'Слишком часто' });
-  const user = db.users[nick];
-  if (!user) return res.status(400).json({ error: 'Не найден' });
-  if (!bcrypt.compareSync(pass, user.pass)) return res.status(400).json({ error: 'Неверный пароль' });
-  if (user.isBanned) return res.status(403).json({ error: 'Аккаунт забанен' });
-  res.json({ ok: true, user: publicUser(user) });
+  const { data, error } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
+  if (error || !data) return res.status(400).json({ error: 'Не найден' });
+  if (!bcrypt.compareSync(pass, data.pass)) return res.status(400).json({ error: 'Неверный пароль' });
+  if (data.is_banned) return res.status(403).json({ error: 'Аккаунт забанен' });
+  res.json({ ok: true, user: dbToUser(data) });
 });
 
-app.get('/api/user/:nick', (req, res) => {
-  if (!rateLimit('getuser:' + (req.ip || ''), 60, 60000)) return res.status(429).json({ error: 'Слишком часто' });
-  const user = db.users[req.params.nick];
-  if (!user) return res.status(404).json({ error: 'Не найден' });
-  res.json({ user: publicUser(user) });
+app.get('/api/user/:nick', async (req, res) => {
+  const { data, error } = await supabase.from('players').select('*').eq('nick', req.params.nick).maybeSingle();
+  if (error || !data) return res.status(404).json({ error: 'Не найден' });
+  res.json({ user: dbToUser(data) });
 });
 
-app.post('/api/save', (req, res) => {
+app.post('/api/save', async (req, res) => {
   const body = req.body || {};
-  const user = db.users[body.nick];
+  const { data: existing } = await supabase.from('players').select('*').eq('nick', body.nick).maybeSingle();
+  if (!existing) return res.status(404).json({ error: 'Не найден' });
+
+  const updates = {};
+  if (typeof body.paws === 'number') updates.paws = body.paws;
+  if (typeof body.coins === 'number') updates.coins = body.coins;
+  if (typeof body.cones === 'number') updates.cones = body.cones;
+  if (body.cases) updates.cases = body.cases;
+  if (Array.isArray(body.ownedHeroes)) updates.owned_heroes = body.ownedHeroes;
+  if (Array.isArray(body.everOwned)) updates.ever_owned = body.everOwned;
+  if (body.selectedHero) updates.selected_hero = body.selectedHero;
+  if (body.heroUpgrades) updates.hero_upgrades = body.heroUpgrades;
+  if (body.boosts) updates.boosts = body.boosts;
+  if (body.bp) updates.bp = body.bp;
+  if (body.quests) updates.quests = body.quests;
+  if (body.achievements) updates.achievements = body.achievements;
+  if (body.stats) updates.stats = body.stats;
+  if (body.pity) updates.pity = body.pity;
+  if (body.cosmetics) updates.cosmetics = body.cosmetics;
+  if (body.selectedMap) updates.selected_map = body.selectedMap;
+
+  const { data, error } = await supabase.from('players').update(updates).eq('nick', body.nick).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true, user: dbToUser(data) });
+});
+
+app.get('/api/ping', (req, res) => res.json({ pong: Date.now() }));
+
+// ============================================================
+//  ЕЖЕДНЕВНАЯ НАГРАДА (один раз в 24ч, стрик)
+// ============================================================
+app.post('/api/daily/claim', async (req, res) => {
+  const { nick } = req.body || {};
+  const { data: user } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
   if (!user) return res.status(404).json({ error: 'Не найден' });
-  if (user.isBanned) return res.status(403).json({ error: 'Аккаунт забанен' });
-  if (!rateLimit('save:' + body.nick, 30, 10000)) return res.status(429).json({ error: 'Слишком часто' });
-  if (!canSave(body.nick)) return res.status(429).json({ error: 'Слишком часто' });
 
-  // Защита от подмены — если клиент прислал хэш, проверяем
-  if (body.hash) {
-    const expected = hashSaveData(body.nick, user.paws, user.coins, user.cones, user.cases, user.ownedHeroes);
-    if (body.hash !== expected) {
-      // подозрительно — но не блокируем, просто логируем
-      logAdmin('ANTI-CHEAT', 'HASH_MISMATCH', body.nick, '');
-    }
+  const now = Date.now();
+  const last = user.last_daily ? new Date(user.last_daily).getTime() : 0;
+  const hoursSince = (now - last) / 3600000;
+  if (hoursSince < 20) return res.status(400).json({ error: 'Уже получено сегодня. Приходи через 24ч' });
+
+  // стрик
+  let streak = user.streak || 0;
+  if (hoursSince < 48) streak++; else streak = 1;
+
+  // награда: базовая + за стрик
+  const basePaws = 50 + Math.min(streak, 7) * 10;
+  const baseCoins = 20 + Math.min(streak, 7) * 5;
+  let caseReward = null;
+  if (streak >= 7) caseReward = 'epic';
+  else if (streak >= 3) caseReward = 'common';
+
+  const newCases = { ...user.cases };
+  if (caseReward) newCases[caseReward] = (newCases[caseReward] || 0) + 1;
+
+  const { data, error } = await supabase.from('players').update({
+    paws: (user.paws || 0) + basePaws,
+    coins: (user.coins || 0) + baseCoins,
+    cases: newCases,
+    streak,
+    last_daily: new Date().toISOString(),
+    daily_claimed_today: true
+  }).eq('nick', nick).select().single();
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true, user: dbToUser(data), reward: { paws: basePaws, coins: baseCoins, case: caseReward, streak } });
+});
+
+// ============================================================
+//  КВЕСТЫ (серверные — ежедневные и еженедельные)
+// ============================================================
+function getDailyQuests() {
+  return [
+    { id: 'd_kill_20', text: 'Убей 20 врагов', target: 20, reward: { coins: 30 }, progress: 0, done: false },
+    { id: 'd_wave_5', text: 'Пройди 5 волн', target: 5, reward: { paws: 50 }, progress: 0, done: false },
+    { id: 'd_case_1', text: 'Открой 1 кейс', target: 1, reward: { coins: 25 }, progress: 0, done: false }
+  ];
+}
+function getWeeklyQuests() {
+  return [
+    { id: 'w_kill_150', text: 'Убей 150 врагов', target: 150, reward: { paws: 300 }, progress: 0, done: false },
+    { id: 'w_win_3', text: 'Победи 3 раза', target: 3, reward: { coins: 200 }, progress: 0, done: false }
+  ];
+}
+
+app.post('/api/quests/refresh', async (req, res) => {
+  const { nick } = req.body || {};
+  const { data: user } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
+  if (!user) return res.status(404).json({ error: 'Не найден' });
+
+  const now = Date.now();
+  const q = user.quests || { daily: [], weekly: [], lastDaily: null, lastWeekly: null };
+  let changed = false;
+  if (!q.lastDaily || now - new Date(q.lastDaily).getTime() > 20 * 3600000) {
+    q.daily = getDailyQuests(); q.lastDaily = new Date().toISOString(); changed = true;
   }
+  if (!q.lastWeekly || now - new Date(q.lastWeekly).getTime() > 6.5 * 86400000) {
+    q.weekly = getWeeklyQuests(); q.lastWeekly = new Date().toISOString(); changed = true;
+  }
+  if (changed) await supabase.from('players').update({ quests: q }).eq('nick', nick);
+  res.json({ quests: q });
+});
 
-  if (typeof body.paws === 'number') user.paws = clampDelta(user.paws || 0, body.paws, 1000);
-  if (typeof body.coins === 'number') user.coins = clampDelta(user.coins || 0, body.coins, 1000);
-  if (typeof body.cones === 'number') user.cones = clampDelta(user.cones || 0, body.cones, 200);
-  if (body.cases && typeof body.cases === 'object') {
-    for (const k of Object.keys(body.cases)) {
-      if (typeof body.cases[k] !== 'number' || body.cases[k] < 0 || body.cases[k] > 999) {
-        delete body.cases[k];
+app.post('/api/quests/progress', async (req, res) => {
+  const { nick, questId, delta } = req.body || {};
+  const { data: user } = await supabase.from('players').select('quests').eq('nick', nick).maybeSingle();
+  if (!user) return res.status(404).json({ error: 'Не найден' });
+  const q = user.quests || { daily: [], weekly: [], lastDaily: null, lastWeekly: null };
+  let found = false;
+  for (const list of [q.daily, q.weekly]) {
+    for (const quest of list) {
+      if (quest.id === questId && !quest.done) {
+        quest.progress = Math.min(quest.target, (quest.progress || 0) + (delta || 1));
+        if (quest.progress >= quest.target) quest.done = true;
+        found = true;
       }
     }
-    user.cases = body.cases;
   }
-  if (Array.isArray(body.ownedHeroes)) user.ownedHeroes = body.ownedHeroes.slice(0, 80).filter(h =>
-    h && typeof h.rarity === 'string' && typeof h.index === 'number' && h.index >= 0 && h.index < 2
-  );
-  if (Array.isArray(body.everOwned)) user.everOwned = body.everOwned.slice(0, 120).filter(h =>
-    h && typeof h.rarity === 'string' && typeof h.index === 'number'
-  );
-  if (body.selectedHero && typeof body.selectedHero === 'object') user.selectedHero = body.selectedHero;
-  if (body.heroUpgrades && typeof body.heroUpgrades === 'object') user.heroUpgrades = body.heroUpgrades;
-  if (body.boosts && typeof body.boosts === 'object') user.boosts = body.boosts;
-  if (body.bp && typeof body.bp === 'object') user.bp = body.bp;
+  if (found) await supabase.from('players').update({ quests: q }).eq('nick', nick);
+  res.json({ ok: true, quests: q });
+});
 
-  saveDb();
-  res.json({ ok: true, user: publicUser(user), hash: hashSaveData(body.nick, user.paws, user.coins, user.cones, user.cases, user.ownedHeroes) });
+app.post('/api/quests/claim', async (req, res) => {
+  const { nick, questId } = req.body || {};
+  const { data: user } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
+  if (!user) return res.status(404).json({ error: 'Не найден' });
+  const q = user.quests || { daily: [], weekly: [], lastDaily: null, lastWeekly: null };
+  let quest = null;
+  for (const list of [q.daily, q.weekly]) {
+    for (const x of list) { if (x.id === questId) { quest = x; break; } }
+  }
+  if (!quest) return res.status(404).json({ error: 'Квест не найден' });
+  if (!quest.done) return res.status(400).json({ error: 'Не выполнен' });
+  if (quest.claimed) return res.status(400).json({ error: 'Уже получено' });
+
+  quest.claimed = true;
+  const updates = { quests: q };
+  if (quest.reward.paws) updates.paws = (user.paws || 0) + quest.reward.paws;
+  if (quest.reward.coins) updates.coins = (user.coins || 0) + quest.reward.coins;
+  if (quest.reward.case) {
+    const cases = { ...user.cases };
+    cases[quest.reward.case] = (cases[quest.reward.case] || 0) + 1;
+    updates.cases = cases;
+  }
+  const { data } = await supabase.from('players').update(updates).eq('nick', nick).select().single();
+  res.json({ ok: true, user: dbToUser(data), reward: quest.reward });
 });
 
 // ============================================================
-//  ПИНГ
+//  PITY (гарантированный топ)
 // ============================================================
-app.get('/api/ping', (req, res) => res.json({ pong: Date.now() }));
+app.post('/api/pity/roll', async (req, res) => {
+  // Клиент просто увеличивает счётчики при открытии кейса
+  const { nick, rarity } = req.body || {};
+  const { data: user } = await supabase.from('players').select('pity').eq('nick', nick).maybeSingle();
+  if (!user) return res.status(404).json({ error: 'Не найден' });
+  const pity = user.pity || { common: 0, epic: 0, legendary: 0, mythic: 0, mega: 0, godly: 0 };
+  if (pity[rarity] !== undefined) pity[rarity] = (pity[rarity] || 0) + 1;
+  await supabase.from('players').update({ pity }).eq('nick', nick);
+  res.json({ ok: true, pity });
+});
+
+// ============================================================
+//  ДОСТИЖЕНИЯ
+// ============================================================
+const ACHIEVEMENTS = [
+  { id: 'a_kills_100', text: '100 убийств', target: 100, stat: 'kills', reward: { coins: 100 } },
+  { id: 'a_kills_1000', text: '1000 убийств', target: 1000, stat: 'kills', reward: { paws: 500 } },
+  { id: 'a_waves_100', text: '100 волн', target: 100, stat: 'waves', reward: { coins: 200 } },
+  { id: 'a_wins_10', text: '10 побед', target: 10, stat: 'wins', reward: { paws: 300 } },
+  { id: 'a_games_50', text: '50 боёв', target: 50, stat: 'games', reward: { coins: 150 } },
+  { id: 'a_bosses_10', text: 'Убей 10 боссов', target: 10, stat: 'bossKills', reward: { paws: 400 } }
+];
+
+app.post('/api/achievements/check', async (req, res) => {
+  const { nick, stats } = req.body || {};
+  const { data: user } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
+  if (!user) return res.status(404).json({ error: 'Не найден' });
+  const achievements = user.achievements || [];
+  let updated = false;
+  let rewardPaws = 0, rewardCoins = 0;
+
+  for (const ach of ACHIEVEMENTS) {
+    if (achievements.some(a => a.id === ach.id && a.unlocked)) continue;
+    const value = stats?.[ach.stat] ?? (user.stats?.[ach.stat] || 0);
+    if (value >= ach.target) {
+      const existing = achievements.findIndex(a => a.id === ach.id);
+      const entry = { id: ach.id, text: ach.text, unlocked: true, time: Date.now() };
+      if (existing >= 0) achievements[existing] = entry; else achievements.push(entry);
+      if (ach.reward.paws) rewardPaws += ach.reward.paws;
+      if (ach.reward.coins) rewardCoins += ach.reward.coins;
+      updated = true;
+      notify(nick, `🏆 Достижение: ${ach.text}`);
+    }
+  }
+  if (updated) {
+    await supabase.from('players').update({
+      achievements,
+      paws: (user.paws || 0) + rewardPaws,
+      coins: (user.coins || 0) + rewardCoins
+    }).eq('nick', nick);
+  }
+  const { data } = await supabase.from('players').select('*').eq('nick', nick).single();
+  res.json({ ok: true, user: dbToUser(data), unlocked: updated });
+});
+
+// ============================================================
+//  КАРТИНКИ
+// ============================================================
+app.get('/api/images', async (req, res) => {
+  const { data, error } = await supabase.from('images').select('key,data_url');
+  if (error) return res.status(500).json({ error: error.message });
+  const images = {};
+  (data || []).forEach(row => { images[row.key] = row.data_url; });
+  res.json({ images });
+});
+app.post('/api/images/save', async (req, res) => {
+  const { adminNick, key, dataUrl } = req.body || {};
+  if (!(await isAdmin(adminNick))) return res.status(403).json({ error: 'Нет прав' });
+  if (!key || !dataUrl || !dataUrl.startsWith('data:image/')) return res.status(400).json({ error: 'Некорректные данные' });
+  await supabase.from('images').upsert({ key, data_url: dataUrl }, { onConflict: 'key' });
+  res.json({ ok: true });
+});
+app.post('/api/images/delete', async (req, res) => {
+  const { adminNick, key } = req.body || {};
+  if (!(await isAdmin(adminNick))) return res.status(403).json({ error: 'Нет прав' });
+  await supabase.from('images').delete().eq('key', key);
+  res.json({ ok: true });
+});
 
 // ============================================================
 //  УВЕДОМЛЕНИЯ
 // ============================================================
-app.get('/api/notifications/:nick', (req, res) => {
-  res.json({ notifications: db.notifications?.[req.params.nick] || [] });
+app.get('/api/notifications/:nick', async (req, res) => {
+  const { data } = await supabase.from('notifications').select('*').eq('nick', req.params.nick).order('time', { ascending: false }).limit(30);
+  res.json({ notifications: (data || []).map(n => ({ text: n.text, time: new Date(n.time).getTime(), read: n.read })) });
 });
-app.post('/api/notifications/read', (req, res) => {
+app.post('/api/notifications/read', async (req, res) => {
   const { nick } = req.body || {};
-  if (db.notifications?.[nick]) { db.notifications[nick].forEach(n => n.read = true); saveDb(); }
+  await supabase.from('notifications').update({ read: true }).eq('nick', nick);
   res.json({ ok: true });
 });
 
 // ============================================================
-//  ДРУЗЬЯ / ЧАТ
+//  ДРУЗЬЯ / ЧАТ / РЫНОК (как раньше)
 // ============================================================
-app.post('/api/friends/add', (req, res) => {
+app.post('/api/friends/add', async (req, res) => {
   const { nick, friendNick } = req.body || {};
-  const user = db.users[nick], friend = db.users[friendNick];
-  if (!user || !friend) return res.status(404).json({ error: 'Игрок не найден' });
-  if (nick === friendNick) return res.status(400).json({ error: 'Нельзя добавить себя' });
-  if (!user.friends.includes(friendNick)) user.friends.push(friendNick);
-  if (!friend.friends.includes(nick)) friend.friends.push(nick);
-  saveDb();
-  res.json({ ok: true, friends: user.friends });
+  const { data: a } = await supabase.from('players').select('friends').eq('nick', nick).maybeSingle();
+  const { data: b } = await supabase.from('players').select('friends').eq('nick', friendNick).maybeSingle();
+  if (!a || !b) return res.status(404).json({ error: 'Не найден' });
+  if (nick === friendNick) return res.status(400).json({ error: 'Нельзя себя' });
+  const fa = Array.from(new Set([...(a.friends || []), friendNick]));
+  const fb = Array.from(new Set([...(b.friends || []), nick]));
+  await supabase.from('players').update({ friends: fa }).eq('nick', nick);
+  await supabase.from('players').update({ friends: fb }).eq('nick', friendNick);
+  res.json({ ok: true, friends: fa });
 });
-app.get('/api/friends/:nick', (req, res) => {
-  const user = db.users[req.params.nick];
-  if (!user) return res.status(404).json({ error: 'Не найден' });
-  res.json({ friends: user.friends || [] });
+app.get('/api/friends/:nick', async (req, res) => {
+  const { data } = await supabase.from('players').select('friends').eq('nick', req.params.nick).maybeSingle();
+  res.json({ friends: data?.friends || [] });
 });
 
-app.post('/api/chat/send', (req, res) => {
+app.post('/api/chat/send', async (req, res) => {
   const { nick, text } = req.body || {};
-  if (!text || !nick) return res.status(400).json({ error: 'Пустое сообщение' });
-  if (!rateLimit('chat:' + nick, 5, 10000)) return res.status(429).json({ error: 'Слишком часто' });
-  if (db.users[nick]?.isBanned) return res.status(403).json({ error: 'Ты в бане' });
-  db.chat.push({ nick, text: text.slice(0, 200), time: Date.now() });
-  if (db.chat.length > 100) db.chat.shift();
-  saveDb();
+  if (!text || !nick) return res.status(400).json({ error: 'Пусто' });
+  await supabase.from('chat').insert({ nick, text: text.slice(0, 200) });
   res.json({ ok: true });
 });
-app.get('/api/chat', (req, res) => res.json({ chat: db.chat.slice(-50) }));
-
-// ============================================================
-//  ТИКЕТЫ ПОДДЕРЖКИ И ПРЕДЛОЖЕНИЙ
-// ============================================================
-app.post('/api/support/create', (req, res) => {
-  const { nick, title, text } = req.body || {};
-  if (!nick || !text) return res.status(400).json({ error: 'Пустой тикет' });
-  if (!rateLimit('support:' + nick, 3, 60000)) return res.status(429).json({ error: 'Слишком часто' });
-  const id = Math.random().toString(36).slice(2, 9).toUpperCase();
-  if (!db.supportTickets) db.supportTickets = [];
-  db.supportTickets.push({
-    id, nick, title: title || 'Обращение', closed: false, createdAt: Date.now(),
-    messages: [{ from: nick, text: text.slice(0, 1000), time: Date.now() }]
-  });
-  saveDb();
-  res.json({ ok: true, id });
+app.get('/api/chat', async (req, res) => {
+  const { data } = await supabase.from('chat').select('*').order('id', { ascending: false }).limit(50);
+  res.json({ chat: (data || []).reverse() });
 });
 
-app.post('/api/suggestion/create', (req, res) => {
-  const { nick, title, text } = req.body || {};
-  if (!nick || !text) return res.status(400).json({ error: 'Пустое предложение' });
-  if (!rateLimit('suggest:' + nick, 3, 60000)) return res.status(429).json({ error: 'Слишком часто' });
-  const id = Math.random().toString(36).slice(2, 9).toUpperCase();
-  if (!db.suggestionTickets) db.suggestionTickets = [];
-  db.suggestionTickets.push({
-    id, nick, title: title || 'Предложение', closed: false, createdAt: Date.now(),
-    messages: [{ from: nick, text: text.slice(0, 1000), time: Date.now() }]
-  });
-  saveDb();
-  res.json({ ok: true, id });
+// === РЫНОК ===
+app.get('/api/market', async (req, res) => {
+  const { data } = await supabase.from('market').select('*').order('created_at', { ascending: true });
+  res.json({ lots: (data || []).map(l => ({
+    id: l.id, seller: l.seller, hero: l.hero,
+    startPrice: l.start_price, maxPrice: l.max_price,
+    bid: l.bid, bidder: l.bidder,
+    commission: Math.ceil((l.bid || l.start_price) * 0.05),
+    createdAt: new Date(l.created_at).getTime()
+  })) });
 });
-
-app.get('/api/support/my/:nick', (req, res) => {
-  const list = (db.supportTickets || []).filter(t => t.nick === req.params.nick);
-  res.json({ tickets: list });
-});
-app.get('/api/suggestion/my/:nick', (req, res) => {
-  const list = (db.suggestionTickets || []).filter(t => t.nick === req.params.nick);
-  res.json({ tickets: list });
-});
-
-app.post('/api/support/reply', (req, res) => {
-  const { ticketId, from, text, isAdmin } = req.body || {};
-  const list = db.supportTickets || [];
-  const ticket = list.find(t => t.id === ticketId);
-  if (!ticket) return res.status(404).json({ error: 'Тикет не найден' });
-  if (isAdmin && !db.users[from]?.isAdmin) return res.status(403).json({ error: 'Нет прав' });
-  ticket.messages.push({ from, text: text.slice(0, 1000), time: Date.now(), admin: !!isAdmin });
-  if (isAdmin) {
-    // уведомление игроку
-    notify(ticket.nick, `Ответ поддержки: ${text.slice(0, 100)}`);
-  }
-  saveDb();
-  res.json({ ok: true, ticket });
-});
-
-app.post('/api/suggestion/reply', (req, res) => {
-  const { ticketId, from, text, isAdmin } = req.body || {};
-  const list = db.suggestionTickets || [];
-  const ticket = list.find(t => t.id === ticketId);
-  if (!ticket) return res.status(404).json({ error: 'Тикет не найден' });
-  if (isAdmin && !db.users[from]?.isAdmin) return res.status(403).json({ error: 'Нет прав' });
-  ticket.messages.push({ from, text: text.slice(0, 1000), time: Date.now(), admin: !!isAdmin });
-  if (isAdmin) notify(ticket.nick, `Ответ по предложению: ${text.slice(0, 100)}`);
-  saveDb();
-  res.json({ ok: true, ticket });
-});
-
-// ============================================================
-//  ЛОББИ / МУЛЬТИПЛЕЕР
-// ============================================================
-app.post('/api/lobby/create', (req, res) => {
-  const { nick } = req.body || {};
-  if (!nick || !db.users[nick]) return res.status(400).json({ error: 'Нет ника' });
-  const id = Math.random().toString(36).slice(2, 7).toUpperCase();
-  if (!db.lobbies) db.lobbies = {};
-  db.lobbies[id] = {
-    id, host: nick, mode: 'single',
-    players: [{ nick, x: 800, y: 450, hp: 100, ready: true }],
-    chat: [], started: false, createdAt: Date.now(), lastUpdate: Date.now()
-  };
-  saveDb();
-  res.json({ ok: true, lobby: db.lobbies[id] });
-});
-
-app.post('/api/lobby/join', (req, res) => {
-  const { nick, id } = req.body || {};
-  const lobby = db.lobbies?.[id];
-  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
-  if (!lobby.players.find(p => p.nick === nick)) {
-    lobby.players.push({ nick, x: 760, y: 450, hp: 100, ready: false });
-  }
-  saveDb();
-  res.json({ ok: true, lobby });
-});
-
-app.post('/api/lobby/leave', (req, res) => {
-  const { nick, id } = req.body || {};
-  const lobby = db.lobbies?.[id];
-  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
-  lobby.players = lobby.players.filter(p => p.nick !== nick);
-  if (lobby.players.length === 0) { delete db.lobbies[id]; }
-  else if (lobby.host === nick) lobby.host = lobby.players[0].nick;
-  saveDb();
-  res.json({ ok: true });
-});
-
-app.get('/api/lobby/:id', (req, res) => {
-  const lobby = db.lobbies?.[req.params.id];
-  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
-  res.json({ lobby });
-});
-
-app.post('/api/lobby/mode', (req, res) => {
-  const { nick, id, mode } = req.body || {};
-  const lobby = db.lobbies?.[id];
-  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
-  if (lobby.host !== nick) return res.status(403).json({ error: 'Только лидер выбирает режим' });
-  lobby.mode = mode;
-  saveDb();
-  res.json({ ok: true, lobby });
-});
-
-app.post('/api/lobby/ready', (req, res) => {
-  const { nick, id, ready } = req.body || {};
-  const lobby = db.lobbies?.[id];
-  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
-  const p = lobby.players.find(x => x.nick === nick);
-  if (p) p.ready = !!ready;
-  saveDb();
-  res.json({ ok: true, lobby });
-});
-
-app.post('/api/lobby/start', (req, res) => {
-  const { nick, id } = req.body || {};
-  const lobby = db.lobbies?.[id];
-  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
-  if (lobby.host !== nick) return res.status(403).json({ error: 'Только лидер' });
-  lobby.started = true;
-  lobby.startedAt = Date.now();
-  saveDb();
-  res.json({ ok: true, lobby });
-});
-
-app.post('/api/lobby/chat', (req, res) => {
-  const { nick, id, text } = req.body || {};
-  const lobby = db.lobbies?.[id];
-  if (!lobby) return res.status(404).json({ error: 'Лобби не найдено' });
-  if (!text) return res.status(400).json({ error: 'Пусто' });
-  lobby.chat.push({ nick, text: text.slice(0, 200), time: Date.now() });
-  if (lobby.chat.length > 50) lobby.chat.shift();
-  saveDb();
-  res.json({ ok: true });
-});
-
-app.post('/api/lobby/sync', (req, res) => {
-  const { nick, id, x, y, hp } = req.body || {};
-  const lobby = db.lobbies?.[id];
-  if (!lobby) return res.status(404).json({ error: 'Не найдено' });
-  const p = lobby.players.find(x => x.nick === nick);
-  if (p) { p.x = x; p.y = y; p.hp = hp; }
-  lobby.lastUpdate = Date.now();
-  res.json({ ok: true, players: lobby.players, started: lobby.started });
-});
-
-// ============================================================
-//  РЫНОК (как в Standoff)
-// ============================================================
-const MARKET_COMMISSION = 0.05;
-
-app.get('/api/market', (req, res) => {
-  const lots = (db.market || []).map(lot => ({
-    id: lot.id, seller: lot.seller, hero: lot.hero,
-    startPrice: lot.startPrice, maxPrice: lot.maxPrice,
-    bid: lot.bid || 0, bidder: lot.bidder || null,
-    commission: Math.ceil((lot.bid || lot.startPrice) * MARKET_COMMISSION),
-    createdAt: lot.createdAt
-  }));
-  res.json({ lots });
-});
-
-app.post('/api/market/sell', (req, res) => {
+app.post('/api/market/sell', async (req, res) => {
   const { nick, hero, startPrice, maxPrice } = req.body || {};
-  const user = db.users[nick];
+  const { data: user } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
   if (!user) return res.status(404).json({ error: 'Не найден' });
-  if (!hero) return res.status(400).json({ error: 'Нет героя' });
-  const sPrice = Math.max(1, Math.floor(startPrice || 1));
-  const mPrice = Math.max(sPrice, Math.floor(maxPrice || sPrice));
-  if (sPrice > 100000) return res.status(400).json({ error: 'Слишком большая цена' });
   const key = `${hero.rarity}-${hero.index}`;
-  const ownedIdx = user.ownedHeroes.findIndex(h => `${h.rarity}-${h.index}` === key);
-  if (ownedIdx === -1) return res.status(400).json({ error: 'Герой не найден' });
-  if (hero.rarity === 'exclusive' && sPrice < 5000) return res.status(400).json({ error: 'Эксклюзив от 5000 🐾' });
-  user.ownedHeroes.splice(ownedIdx, 1);
-  db.market.push({
-    id: Math.random().toString(36).slice(2, 9).toUpperCase(),
-    seller: nick, hero, startPrice: sPrice, maxPrice: mPrice,
-    bid: 0, bidder: null, createdAt: Date.now()
-  });
-  saveDb();
-  res.json({ ok: true });
+  const idx = (user.owned_heroes || []).findIndex(h => `${h.rarity}-${h.index}` === key);
+  if (idx === -1) return res.status(400).json({ error: 'Герой не найден' });
+  const s = Math.max(1, Math.floor(startPrice || 1));
+  const m = Math.max(s, Math.floor(maxPrice || s));
+  const owned = [...user.owned_heroes]; owned.splice(idx, 1);
+  await supabase.from('players').update({ owned_heroes: owned }).eq('nick', nick);
+  const { data } = await supabase.from('market').insert({ seller: nick, hero, start_price: s, max_price: m }).select().single();
+  res.json({ ok: true, lot: data });
 });
-
-app.post('/api/market/bid', (req, res) => {
+app.post('/api/market/bid', async (req, res) => {
   const { nick, lotId, amount } = req.body || {};
-  const buyer = db.users[nick];
-  if (!buyer) return res.status(404).json({ error: 'Покупатель не найден' });
-  if (buyer.isBanned) return res.status(403).json({ error: 'Ты в бане' });
-  const idx = (db.market || []).findIndex(l => l.id === lotId);
-  if (idx === -1) return res.status(404).json({ error: 'Лот не найден' });
-  const lot = db.market[idx];
-  if (lot.seller === nick) return res.status(400).json({ error: 'Нельзя ставить на свой лот' });
-  const bidAmt = Math.floor(amount || 0);
-  const minBid = (lot.bid || 0) > 0 ? lot.bid + Math.max(1, Math.ceil(lot.bid * 0.05)) : lot.startPrice;
-  if (bidAmt < minBid) return res.status(400).json({ error: `Ставка минимум ${minBid} 🐾` });
-  if (bidAmt > lot.maxPrice) return res.status(400).json({ error: `Максимум ${lot.maxPrice} 🐾` });
-  if (buyer.paws < bidAmt) return res.status(400).json({ error: 'Не хватает лапок' });
+  const { data: lot } = await supabase.from('market').select('*').eq('id', lotId).maybeSingle();
+  if (!lot) return res.status(404).json({ error: 'Лот не найден' });
+  const bid = Math.floor(amount || 0);
+  const minBid = (lot.bid || 0) > 0 ? lot.bid + Math.max(1, Math.ceil(lot.bid * 0.05)) : lot.start_price;
+  if (bid < minBid) return res.status(400).json({ error: `Минимум ${minBid}` });
+  if (bid > lot.max_price) return res.status(400).json({ error: `Максимум ${lot.max_price}` });
   if (lot.bidder && lot.bid > 0) {
-    const prev = db.users[lot.bidder];
-    if (prev) { prev.paws += lot.bid; notify(lot.bidder, `Твою ставку ${lot.bid} 🐾 перебили на лоте ${lot.hero.rarity}`); }
+    const { data: prev } = await supabase.from('players').select('paws').eq('nick', lot.bidder).maybeSingle();
+    if (prev) await supabase.from('players').update({ paws: (prev.paws || 0) + lot.bid }).eq('nick', lot.bidder);
+    await notify(lot.bidder, `Ставку ${lot.bid} перебили`);
   }
-  buyer.paws -= bidAmt; lot.bid = bidAmt; lot.bidder = nick;
-  if (bidAmt >= lot.maxPrice) {
-    const comm = Math.ceil(bidAmt * MARKET_COMMISSION);
-    const seller = db.users[lot.seller];
-    if (seller) seller.paws += (bidAmt - comm);
-    buyer.ownedHeroes.push(lot.hero);
-    if (!buyer.everOwned) buyer.everOwned = [];
-    buyer.everOwned.push(lot.hero);
-    notify(lot.seller, `Твой лот ${lot.hero.rarity} продан за ${bidAmt} 🐾 (комиссия ${comm})`);
-    notify(nick, `Ты купил ${lot.hero.rarity} за ${bidAmt} 🐾`);
-    db.market.splice(idx, 1);
+  if (bid >= lot.max_price) {
+    const comm = Math.ceil(bid * 0.05);
+    const { data: seller } = await supabase.from('players').select('paws').eq('nick', lot.seller).maybeSingle();
+    if (seller) await supabase.from('players').update({ paws: (seller.paws || 0) + (bid - comm) }).eq('nick', lot.seller);
+    const { data: buyer } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
+    if (buyer) {
+      await supabase.from('players').update({
+        paws: (buyer.paws || 0) - bid,
+        owned_heroes: [...(buyer.owned_heroes || []), lot.hero],
+        ever_owned: [...(buyer.ever_owned || []), lot.hero]
+      }).eq('nick', nick);
+    }
+    await supabase.from('market').delete().eq('id', lotId);
+    await notify(lot.seller, `Лот ${lot.hero.rarity} продан за ${bid}`);
+    await notify(nick, `Куплено ${lot.hero.rarity} за ${bid}`);
   } else {
-    notify(lot.seller, `Новая ставка ${bidAmt} 🐾 на твой лот`);
+    await supabase.from('market').update({ bid, bidder: nick }).eq('id', lotId);
+    await notify(lot.seller, `Новая ставка ${bid}`);
   }
-  saveDb();
-  res.json({ ok: true, user: publicUser(buyer), lot });
+  res.json({ ok: true });
 });
-
-app.post('/api/market/buyout', (req, res) => {
+app.post('/api/market/buyout', async (req, res) => {
   const { nick, lotId } = req.body || {};
-  const buyer = db.users[nick];
-  if (!buyer) return res.status(404).json({ error: 'Покупатель не найден' });
-  const idx = (db.market || []).findIndex(l => l.id === lotId);
-  if (idx === -1) return res.status(404).json({ error: 'Лот не найден' });
-  const lot = db.market[idx];
-  if (lot.seller === nick) return res.status(400).json({ error: 'Нельзя купить у себя' });
-  const price = lot.maxPrice;
-  if (buyer.paws < price) return res.status(400).json({ error: 'Не хватает лапок' });
-  if (lot.bidder && lot.bid > 0) {
-    const prev = db.users[lot.bidder];
-    if (prev) prev.paws += lot.bid;
+  const { data: lot } = await supabase.from('market').select('*').eq('id', lotId).maybeSingle();
+  if (!lot) return res.status(404).json({ error: 'Лот не найден' });
+  const price = lot.max_price;
+  const comm = Math.ceil(price * 0.05);
+  const { data: seller } = await supabase.from('players').select('paws').eq('nick', lot.seller).maybeSingle();
+  if (seller) await supabase.from('players').update({ paws: (seller.paws || 0) + (price - comm) }).eq('nick', lot.seller);
+  const { data: buyer } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
+  if (buyer) {
+    await supabase.from('players').update({
+      paws: (buyer.paws || 0) - price,
+      owned_heroes: [...(buyer.owned_heroes || []), lot.hero],
+      ever_owned: [...(buyer.ever_owned || []), lot.hero]
+    }).eq('nick', nick);
   }
-  const comm = Math.ceil(price * MARKET_COMMISSION);
-  const seller = db.users[lot.seller];
-  if (seller) seller.paws += (price - comm);
-  buyer.paws -= price;
-  buyer.ownedHeroes.push(lot.hero);
-  if (!buyer.everOwned) buyer.everOwned = [];
-  buyer.everOwned.push(lot.hero);
-  notify(lot.seller, `Твой лот ${lot.hero.rarity} выкуплен за ${price} 🐾 (комиссия ${comm})`);
-  notify(nick, `Ты выкупил ${lot.hero.rarity} за ${price} 🐾`);
-  db.market.splice(idx, 1);
-  saveDb();
-  res.json({ ok: true, user: publicUser(buyer) });
+  await supabase.from('market').delete().eq('id', lotId);
+  await notify(lot.seller, `Лот ${lot.hero.rarity} выкуплен за ${price}`);
+  res.json({ ok: true });
 });
 
 // ============================================================
-//  ЛИДЕРБОРД / АДМИНЫ / МИР
+//  ЛИДЕРБОРД / АДМИНЫ / МИР / СЕЗОНЫ / ДЕВБЛОГ
 // ============================================================
-app.get('/api/leaderboard', (req, res) => {
-  const list = Object.values(db.users).map(u => ({ nick: u.nick, paws: u.paws || 0, isAdmin: !!u.isAdmin }))
-    .sort((a, b) => b.paws - a.paws).slice(0, 50);
-  res.json({ leaders: list });
+app.get('/api/leaderboard', async (req, res) => {
+  const { data } = await supabase.from('players').select('nick,paws,is_admin').order('paws', { ascending: false }).limit(50);
+  res.json({ leaders: (data || []).map(u => ({ nick: u.nick, paws: u.paws, isAdmin: u.is_admin })) });
 });
-app.get('/api/admins', (req, res) => {
-  const list = Object.values(db.users).filter(u => u.isAdmin).map(u => ({ nick: u.nick, paws: u.paws || 0 }));
-  res.json({ admins: list });
+app.get('/api/admins', async (req, res) => {
+  const { data } = await supabase.from('players').select('nick,paws').eq('is_admin', true);
+  res.json({ admins: (data || []).map(u => ({ nick: u.nick, paws: u.paws })) });
 });
-app.get('/api/world', (req, res) => res.json({ world: db.world }));
-
-app.get('/api/seasons', (req, res) => res.json({ seasons: db.seasons || [], current: db.world.currentSeason || 1 }));
-app.post('/api/seasons/add', (req, res) => {
+app.get('/api/world', async (req, res) => {
+  const { data } = await supabase.from('world').select('*').eq('id', 1).maybeSingle();
+  res.json({ world: data || { multiplierPaws: 1, multiplierCoins: 1, multiplierXp: 1, eventActive: false, announcement: '', currentSeason: 1 } });
+});
+app.get('/api/seasons', async (req, res) => {
+  const { data } = await supabase.from('seasons').select('*').order('number');
+  const { data: w } = await supabase.from('world').select('currentSeason').eq('id', 1).maybeSingle();
+  res.json({ seasons: data || [], current: w?.currentSeason || 1 });
+});
+app.post('/api/seasons/add', async (req, res) => {
   const { adminNick, number, name } = req.body || {};
-  if (!db.users[adminNick]?.isAdmin) return res.status(403).json({ error: 'Нет прав' });
-  if (!number || !name) return res.status(400).json({ error: 'Нужны номер и название' });
-  if (!db.seasons) db.seasons = [];
-  db.seasons.push({ number, name, createdAt: Date.now(), author: adminNick });
-  saveDb();
-  res.json({ ok: true, seasons: db.seasons });
+  if (!(await isAdmin(adminNick))) return res.status(403).json({ error: 'Нет прав' });
+  await supabase.from('seasons').insert({ number, name, author: adminNick });
+  const { data } = await supabase.from('seasons').select('*').order('number');
+  res.json({ ok: true, seasons: data });
 });
-app.post('/api/seasons/setCurrent', (req, res) => {
-  const { adminNick, number } = req.body || {};
-  if (!db.users[adminNick]?.isAdmin) return res.status(403).json({ error: 'Нет прав' });
-  db.world.currentSeason = number;
-  saveDb();
+app.get('/api/devlog', async (req, res) => {
+  const { data } = await supabase.from('devlog').select('*').order('id', { ascending: false }).limit(50);
+  res.json({ devlog: data || [] });
+});
+app.post('/api/devlog/add', async (req, res) => {
+  const { adminNick, version, title, changes } = req.body || {};
+  if (!(await isAdmin(adminNick))) return res.status(403).json({ error: 'Нет прав' });
+  await supabase.from('devlog').insert({ version, title, changes, author: adminNick });
   res.json({ ok: true });
 });
 
 // ============================================================
-//  АДМИН
+//  СКИДКИ НА КЕЙСЫ (только супер-админ!)
 // ============================================================
-function isAdmin(nick) { return db.users[nick]?.isAdmin; }
-
-app.get('/api/admin/allPlayers/:adminNick', (req, res) => {
-  if (!isAdmin(req.params.adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  const list = Object.values(db.users).map(u => ({
-    nick: u.nick, isAdmin: !!u.isAdmin, isBanned: !!u.isBanned,
-    paws: u.paws || 0, coins: u.coins || 0, cones: u.cones || 0,
-    bpLevel: u.bp?.level || 1, heroes: (u.ownedHeroes || []).length,
-    createdAt: u.createdAt || 0
-  }));
-  res.json({ players: list });
+app.get('/api/discounts', async (req, res) => {
+  const { data } = await supabase.from('discounts').select('*');
+  const now = Date.now();
+  const active = (data || []).filter(d => !d.expires_at || new Date(d.expires_at).getTime() > now);
+  res.json({ discounts: active });
 });
 
-app.post('/api/admin/setAdmin', (req, res) => {
-  const { adminNick, targetNick, value } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  if (targetNick === SUPER_ADMIN_NICK && !value) return res.status(400).json({ error: 'Нельзя снять супер-админа' });
-  const target = db.users[targetNick];
-  if (!target) return res.status(404).json({ error: 'Игрок не найден' });
-  target.isAdmin = !!value;
-  logAdmin(adminNick, value ? 'GRANT_ADMIN' : 'REVOKE_ADMIN', targetNick, '');
-  saveDb();
+app.post('/api/discounts/set', async (req, res) => {
+  const { adminNick, caseKey, percent, hours } = req.body || {};
+  if (!(await isSuperAdmin(adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  const p = Math.max(0, Math.min(90, parseInt(percent) || 0));
+  const expires = hours ? new Date(Date.now() + hours * 3600000).toISOString() : null;
+  await supabase.from('discounts').upsert({ case_key: caseKey, percent: p, expires_at: expires }, { onConflict: 'case_key' });
   res.json({ ok: true });
 });
 
-app.post('/api/admin/ban', (req, res) => {
-  const { adminNick, targetNick, value } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  if (targetNick === SUPER_ADMIN_NICK) return res.status(400).json({ error: 'Нельзя забанить супер-админа' });
-  const target = db.users[targetNick];
-  if (!target) return res.status(404).json({ error: 'Игрок не найден' });
-  target.isBanned = !!value;
-  logAdmin(adminNick, value ? 'BAN' : 'UNBAN', targetNick, '');
-  saveDb();
-  res.json({ ok: true });
-});
-
-app.post('/api/admin/deletePlayer', (req, res) => {
-  const { adminNick, targetNick } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  if (targetNick === SUPER_ADMIN_NICK) return res.status(400).json({ error: 'Нельзя удалить супер-админа' });
-  if (!db.users[targetNick]) return res.status(404).json({ error: 'Игрок не найден' });
-  delete db.users[targetNick];
-  logAdmin(adminNick, 'DELETE_PLAYER', targetNick, '');
-  saveDb();
-  res.json({ ok: true });
-});
-
-app.post('/api/admin/resetProgress', (req, res) => {
-  const { adminNick, targetNick } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  const target = db.users[targetNick || adminNick];
-  if (!target) return res.status(404).json({ error: 'Игрок не найден' });
-  target.paws = 100; target.coins = 50; target.cones = 0;
-  target.cases = { common: 1, epic: 0, legendary: 0, mythic: 0, mega: 0, godly: 0 };
-  target.ownedHeroes = []; target.everOwned = []; target.selectedHero = null;
-  target.heroUpgrades = {}; target.boosts = { dmg: 0, speed: 0 };
-  target.bp = { level: 1, xp: 0, freeClaimed: 0, paidClaimed: 0, paid: false, freeAllUnlocked: false, paidAllUnlocked: false };
-  logAdmin(adminNick, 'RESET_PROGRESS', target.nick, '');
-  saveDb();
-  res.json({ ok: true, user: publicUser(target) });
-});
-
-app.post('/api/admin/give', (req, res) => {
-  const { adminNick, targetNick, paws, coins, cones, bpLevel } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  const target = db.users[targetNick];
-  if (!target) return res.status(404).json({ error: 'Игрок не найден' });
-  if (paws) target.paws = (target.paws || 0) + paws;
-  if (coins) target.coins = (target.coins || 0) + coins;
-  if (cones) target.cones = (target.cones || 0) + cones;
-  if (bpLevel && target.bp) target.bp.level = Math.min(30, Math.max(1, bpLevel));
-  logAdmin(adminNick, 'GIVE', targetNick, `paws=${paws||0} coins=${coins||0} cones=${cones||0} bp=${bpLevel||0}`);
-  saveDb();
-  res.json({ ok: true, user: publicUser(target) });
-});
-
-app.post('/api/admin/giveHero', (req, res) => {
-  const { adminNick, targetNick, rarity, index } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  const target = db.users[targetNick];
-  if (!target) return res.status(404).json({ error: 'Игрок не найден' });
-  const key = `${rarity}-${index}`;
-  if (!target.ownedHeroes.some(h => `${h.rarity}-${h.index}` === key)) target.ownedHeroes.push({ rarity, index });
-  if (!target.everOwned.some(h => `${h.rarity}-${h.index}` === key)) target.everOwned.push({ rarity, index });
-  logAdmin(adminNick, 'GIVE_HERO', targetNick, `${rarity}-${index}`);
-  saveDb();
-  res.json({ ok: true, user: publicUser(target) });
-});
-
-app.post('/api/admin/world', (req, res) => {
-  const { adminNick, multiplierPaws, multiplierCoins, multiplierXp, eventActive, announcement } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  if (typeof multiplierPaws === 'number') db.world.multiplierPaws = Math.max(0.1, Math.min(10, multiplierPaws));
-  if (typeof multiplierCoins === 'number') db.world.multiplierCoins = Math.max(0.1, Math.min(10, multiplierCoins));
-  if (typeof multiplierXp === 'number') db.world.multiplierXp = Math.max(0.1, Math.min(10, multiplierXp));
-  if (typeof eventActive === 'boolean') db.world.eventActive = eventActive;
-  if (typeof announcement === 'string') db.world.announcement = announcement.slice(0, 300);
-  logAdmin(adminNick, 'WORLD_UPDATE', '', JSON.stringify(db.world));
-  saveDb();
-  res.json({ ok: true, world: db.world });
-});
-
-app.post('/api/admin/clearMarket', (req, res) => {
+app.post('/api/discounts/clear', async (req, res) => {
   const { adminNick } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  db.market = [];
-  logAdmin(adminNick, 'CLEAR_MARKET', '', '');
-  saveDb();
+  if (!(await isSuperAdmin(adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  await supabase.from('discounts').delete().neq('case_key', '');
   res.json({ ok: true });
 });
 
-app.get('/api/admin/log/:adminNick', (req, res) => {
-  if (!isAdmin(req.params.adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  res.json({ log: (db.adminLog || []).slice(0, 100) });
+// ============================================================
+//  СУПЕР-АДМИН: ЭКСКЛЮЗИВНЫЕ ДЕЙСТВИЯ
+// ============================================================
+app.post('/api/super/announce', async (req, res) => {
+  const { adminNick, text } = req.body || {};
+  if (!(await isSuperAdmin(adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  await supabase.from('world').update({ announcement: text.slice(0, 300) }).eq('id', 1);
+  await supabase.from('notifications').insert({ nick: 'ALL', text: '📢 ' + text.slice(0, 200) });
+  res.json({ ok: true });
 });
 
-app.get('/api/admin/support/:adminNick', (req, res) => {
-  if (!isAdmin(req.params.adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  res.json({ tickets: db.supportTickets || [] });
+app.post('/api/super/event', async (req, res) => {
+  const { adminNick, active } = req.body || {};
+  if (!(await isSuperAdmin(adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  await supabase.from('world').update({ eventActive: !!active }).eq('id', 1);
+  res.json({ ok: true });
 });
-app.get('/api/admin/suggestions/:adminNick', (req, res) => {
-  if (!isAdmin(req.params.adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  res.json({ tickets: db.suggestionTickets || [] });
+
+app.get('/api/super/logs/:adminNick', async (req, res) => {
+  if (!(await isSuperAdmin(req.params.adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  const { data } = await supabase.from('admin_log').select('*').order('time', { ascending: false }).limit(200);
+  res.json({ logs: data || [] });
+});
+
+app.post('/api/super/broadcastCase', async (req, res) => {
+  const { adminNick, caseKey, count } = req.body || {};
+  if (!(await isSuperAdmin(adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  const { data: all } = await supabase.from('players').select('nick,cases');
+  for (const p of (all || [])) {
+    const cases = { ...(p.cases || {}) };
+    cases[caseKey] = (cases[caseKey] || 0) + (count || 1);
+    await supabase.from('players').update({ cases }).eq('nick', p.nick);
+  }
+  res.json({ ok: true });
+});
+
+// ============================================================
+//  АДМИН (обычные админы)
+// ============================================================
+app.get('/api/admin/allPlayers/:adminNick', async (req, res) => {
+  if (!(await isAdmin(req.params.adminNick))) return res.status(403).json({ error: 'Нет прав' });
+  const { data } = await supabase.from('players').select('nick,is_admin,is_banned,paws,coins,cones,bp,owned_heroes');
+  res.json({ players: (data || []).map(u => ({
+    nick: u.nick, isAdmin: u.is_admin, isBanned: u.is_banned,
+    paws: u.paws, coins: u.coins, cones: u.cones,
+    bpLevel: u.bp?.level || 1, heroes: (u.owned_heroes || []).length
+  })) });
+});
+
+app.post('/api/admin/setAdmin', async (req, res) => {
+  const { adminNick, targetNick, value } = req.body || {};
+  if (!(await isSuperAdmin(adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  if (targetNick === SUPER_ADMIN_NICK && !value) return res.status(400).json({ error: 'Нельзя снять' });
+  await supabase.from('players').update({ is_admin: !!value }).eq('nick', targetNick);
+  await logAdmin(adminNick, value ? 'GRANT_ADMIN' : 'REVOKE_ADMIN', targetNick, '');
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/ban', async (req, res) => {
+  const { adminNick, targetNick, value } = req.body || {};
+  if (!(await isSuperAdmin(adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  await supabase.from('players').update({ is_banned: !!value }).eq('nick', targetNick);
+  await logAdmin(adminNick, value ? 'BAN' : 'UNBAN', targetNick, '');
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/give', async (req, res) => {
+  const { adminNick, targetNick, paws, coins, cones, bpLevel } = req.body || {};
+  if (!(await isAdmin(adminNick))) return res.status(403).json({ error: 'Нет прав' });
+  const { data: target } = await supabase.from('players').select('*').eq('nick', targetNick).maybeSingle();
+  if (!target) return res.status(404).json({ error: 'Не найден' });
+  const updates = {};
+  if (paws) updates.paws = (target.paws || 0) + paws;
+  if (coins) updates.coins = (target.coins || 0) + coins;
+  if (cones) updates.cones = (target.cones || 0) + cones;
+  if (bpLevel) updates.bp = { ...(target.bp || {}), level: Math.min(30, Math.max(1, bpLevel)) };
+  const { data, error } = await supabase.from('players').update(updates).eq('nick', targetNick).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  await logAdmin(adminNick, 'GIVE', targetNick, JSON.stringify(updates));
+  res.json({ ok: true, user: dbToUser(data) });
+});
+
+app.post('/api/admin/giveHero', async (req, res) => {
+  const { adminNick, targetNick, rarity, index } = req.body || {};
+  if (!(await isAdmin(adminNick))) return res.status(403).json({ error: 'Нет прав' });
+  const { data: target } = await supabase.from('players').select('*').eq('nick', targetNick).maybeSingle();
+  if (!target) return res.status(404).json({ error: 'Не найден' });
+  const key = `${rarity}-${index}`;
+  const owned = [...(target.owned_heroes || [])];
+  const ever = [...(target.ever_owned || [])];
+  if (!owned.some(h => `${h.rarity}-${h.index}` === key)) owned.push({ rarity, index });
+  if (!ever.some(h => `${h.rarity}-${h.index}` === key)) ever.push({ rarity, index });
+  const { data, error } = await supabase.from('players').update({ owned_heroes: owned, ever_owned: ever }).eq('nick', targetNick).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true, user: dbToUser(data) });
+});
+
+app.post('/api/admin/resetProgress', async (req, res) => {
+  const { adminNick, targetNick } = req.body || {};
+  if (!(await isSuperAdmin(adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  const nick = targetNick || adminNick;
+  const { data, error } = await supabase.from('players').update({
+    paws: 100, coins: 50, cones: 0,
+    cases: { common: 1, epic: 0, legendary: 0, mythic: 0, mega: 0, godly: 0 },
+    owned_heroes: [], ever_owned: [], selected_hero: null,
+    hero_upgrades: {}, boosts: { dmg: 0, speed: 0 },
+    bp: { level: 1, xp: 0, freeClaimed: 0, paidClaimed: 0, paid: false, freeAllUnlocked: false, paidAllUnlocked: false }
+  }).eq('nick', nick).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  await logAdmin(adminNick, 'RESET_PROGRESS', nick, '');
+  res.json({ ok: true, user: dbToUser(data) });
+});
+
+app.post('/api/admin/world', async (req, res) => {
+  const { adminNick, ...updates } = req.body || {};
+  if (!(await isSuperAdmin(adminNick))) return res.status(403).json({ error: 'Только супер-админ' });
+  const { data } = await supabase.from('world').update(updates).eq('id', 1).select().single();
+  res.json({ ok: true, world: data });
+});
+
+app.post('/api/admin/clearMarket', async (req, res) => {
+  const { adminNick } = req.body || {};
+  if (!(await isAdmin(adminNick))) return res.status(403).json({ error: 'Нет прав' });
+  await supabase.from('market').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  res.json({ ok: true });
 });
 
 // ============================================================
 //  БП
 // ============================================================
-app.post('/api/bp/buy', (req, res) => {
+app.post('/api/bp/buy', async (req, res) => {
   const { nick } = req.body || {};
-  const user = db.users[nick];
+  const { data: user } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
   if (!user) return res.status(404).json({ error: 'Не найден' });
-  if (user.bp?.paid) return res.status(400).json({ error: 'БП уже куплен' });
+  if (user.bp?.paid) return res.status(400).json({ error: 'Уже куплен' });
   if ((user.cones || 0) < 100) return res.status(400).json({ error: 'Нужно 100 шишек' });
-  user.cones -= 100;
-  user.bp = { ...(user.bp || {}), paid: true };
-  saveDb();
-  res.json({ ok: true, user: publicUser(user) });
+  const bp = { ...(user.bp || {}), paid: true };
+  const { data, error } = await supabase.from('players').update({ cones: user.cones - 100, bp }).eq('nick', nick).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true, user: dbToUser(data) });
 });
-app.post('/api/bp/claim', (req, res) => {
+
+app.post('/api/bp/claim', async (req, res) => {
   const { nick, tier, branch } = req.body || {};
-  const user = db.users[nick];
+  const { data: user } = await supabase.from('players').select('*').eq('nick', nick).maybeSingle();
   if (!user) return res.status(404).json({ error: 'Не найден' });
-  if (branch === 'paid' && !user.bp?.paid) return res.status(400).json({ error: 'Платный БП не куплен' });
-  if (branch === 'paid') user.bp.paidClaimed = Math.max(user.bp.paidClaimed || 0, tier);
-  else user.bp.freeClaimed = Math.max(user.bp.freeClaimed || 0, tier);
-  saveDb();
-  res.json({ ok: true, user: publicUser(user) });
+  const bp = { ...(user.bp || {}) };
+  if (branch === 'paid') {
+    if (!bp.paid) return res.status(400).json({ error: 'Не куплен' });
+    bp.paidClaimed = Math.max(bp.paidClaimed || 0, tier);
+  } else bp.freeClaimed = Math.max(bp.freeClaimed || 0, tier);
+  const { data, error } = await supabase.from('players').update({ bp }).eq('nick', nick).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true, user: dbToUser(data) });
 });
 
 // ============================================================
-//  ДЕВБЛОГ / КАРТИНКИ
+//  СТАРТ
 // ============================================================
-app.get('/api/devlog', (req, res) => res.json({ devlog: db.devlog || [] }));
-app.post('/api/devlog/add', (req, res) => {
-  const { adminNick, version, title, changes } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  db.devlog.unshift({ version, title, changes, date: Date.now(), author: adminNick });
-  if (db.devlog.length > 50) db.devlog.pop();
-  logAdmin(adminNick, 'DEVLOG_ADD', '', `v${version}: ${title}`);
-  saveDb();
-  res.json({ ok: true, devlog: db.devlog });
-});
-
-app.get('/api/images', (req, res) => res.json({ images: db.customImages || {} }));
-app.post('/api/images/save', (req, res) => {
-  const { adminNick, key, dataUrl } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  if (!key || !dataUrl || !dataUrl.startsWith('data:image/')) return res.status(400).json({ error: 'Некорректные данные' });
-  if (!db.customImages) db.customImages = {};
-  db.customImages[key] = dataUrl;
-  saveDb();
-  res.json({ ok: true });
-});
-app.post('/api/images/delete', (req, res) => {
-  const { adminNick, key } = req.body || {};
-  if (!isAdmin(adminNick)) return res.status(403).json({ error: 'Нет прав' });
-  if (db.customImages?.[key]) { delete db.customImages[key]; saveDb(); }
-  res.json({ ok: true });
-});
-
-// ============================================================
-//  ПУБЛИЧНЫЙ ПРОФИЛЬ
-// ============================================================
-function publicUser(u) {
-  return {
-    nick: u.nick, isAdmin: !!u.isAdmin, isBanned: !!u.isBanned,
-    paws: u.paws || 0, coins: u.coins || 0, cones: u.cones || 0,
-    cases: u.cases || {}, ownedHeroes: u.ownedHeroes || [], everOwned: u.everOwned || [],
-    selectedHero: u.selectedHero || null, heroUpgrades: u.heroUpgrades || {},
-    boosts: u.boosts || { dmg: 0, speed: 0 }, friends: u.friends || [],
-    bp: u.bp || { level: 1, xp: 0, freeClaimed: 0, paidClaimed: 0, paid: false, freeAllUnlocked: false, paidAllUnlocked: false }
-  };
-}
-
-// ============================================================
-//  НАЧАЛЬНЫЕ ДАННЫЕ
-// ============================================================
-if (!db.devlog || db.devlog.length === 0) {
-  db.devlog = [
-    { version: '1.0', title: 'Запуск', changes: 'Регистрация, кейсы, бой', date: Date.now(), author: 'Система' },
-    { version: '2.0', title: 'Бой и БП', changes: 'Арена, монеты, способности, БП, девблог, фото', date: Date.now(), author: 'Система' },
-    { version: '3.0', title: 'Панель Власти', changes: 'Аукцион, сезоны, сброс, бан, глобальные множители', date: Date.now(), author: 'Система' },
-    { version: '4.0', title: 'Мультиплеер и Настройки', changes: 'Лобби, чат лобби, тикеты поддержки, настройки FPS/пинга, античит, 2 Godly', date: Date.now(), author: 'Система' }
-  ];
-  saveDb();
-}
-if (!db.seasons || db.seasons.length === 0) {
-  db.seasons = [{ number: 1, name: 'Новогодняя лапка', createdAt: Date.now(), author: 'Система' }];
-  saveDb();
-}
-
 app.listen(PORT, () => {
   console.log(`Сервер запущен: http://localhost:${PORT}`);
   console.log(`Супер-админ: ${SUPER_ADMIN_NICK}`);
